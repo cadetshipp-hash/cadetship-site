@@ -95,7 +95,7 @@
         case 'auto-gain': break;
         case 'tx':
           if (st.tx) { st.tx = false; w.log('student', 'Radar to STAND-BY'); }
-          else { st.tx = true; if (!app.warmedUp) { st.warm = 8; app.warmedUp = true; } w.log('student', 'Radar TRANSMIT'); }
+          else { st.tx = true; if (!app.warmedUp) { st.warm = 4; app.warmedUp = true; } w.log('student', 'Radar TRANSMIT'); }
           break;
         case 'offset': st.eblOffset = !st.eblOffset; if (st.eblOffset) { st.pending = 'ebl2origin'; st.ebl[1].on = true; this.toast('Click the PPI to place the EBL2 origin'); } else st.ebl2Origin = null; break;
         case 'mark': st.pending = 'mark'; this.toast('Click the PPI to drop a mark'); break;
@@ -168,7 +168,7 @@
         this.hideCtx();
         const st = this.st;
         if (st.pending) { this.doPending(wp, px, py); return; }
-        const tol = 14 / p.scale;
+        const tol = (this.touch ? 26 : 14) / p.scale;
         const hit = this.trk.pick(wp[0], wp[1], tol);
         if (hit) {
           // a second click on a selected AIS symbol acquires the radar echo under it
@@ -178,7 +178,8 @@
           return;
         }
         if (st.active) { this.drag = true; oc().setPointerCapture(e.pointerId); this.setActiveAt(wp); return; }
-        const tt = this.trk.acquireAt(wp[0], wp[1]);
+        const tt = this.trk.acquireAt(wp[0], wp[1], false, this.touch ? tol : 0);
+        if (!tt && this.trk.tts.length >= 40) this.toast('40 targets are being tracked. Cancel one first');
         if (tt) { this.trk.select('tt:' + tt.num); this.toast('TT ' + tt.num + ' acquired — vector after about 1 minute, full accuracy after 3'); }
       });
       host.addEventListener('pointerup', () => { this.drag = false; });
@@ -206,7 +207,8 @@
         E.brg = +(E.rel ? R.w360(b - s.hdg) : b).toFixed(1);
       } else {
         const i = +st.active.slice(3);
-        st.vrm[i].rng = +Math.hypot(wp[0] - s.x, wp[1] - s.y).toFixed(3);
+        const o = i === 1 && st.eblOffset && st.ebl2Origin ? st.ebl2Origin : [s.x, s.y];
+        st.vrm[i].rng = +Math.hypot(wp[0] - o[0], wp[1] - o[1]).toFixed(3);
       }
     }
     doPending(wp, px, py) {
@@ -224,7 +226,7 @@
       const p = this.ppi, hit = this.trk.pick(wp[0], wp[1], 14 / p.scale);
       const items = [];
       if (hit && hit.kind === 'tt') {
-        items.push(['Select TT ' + hit.tt.num, () => this.trk.select(hit.key)], ['Cancel TT ' + hit.tt.num, () => this.trk.cancel(hit.tt.num)]);
+        items.push(['Select TT ' + hit.tt.num, () => this.trk.select(hit.key)], ['Cancel TT ' + hit.tt.num, () => this.trk.cancel(hit.tt.num)], [this.st.refTT === hit.tt.num ? 'Stop using as reference' : 'Use as reference target (fixed object)', () => { const on = this.st.refTT !== hit.tt.num; this.st.refTT = on ? hit.tt.num : null; this.st.stab = on ? 'REF' : 'SEA'; this.toast(on ? 'Ground stabilised on TT ' + hit.tt.num + '. Use only a fixed object' : 'Sea stabilised'); }]);
       } else if (hit && hit.kind === 'ais') {
         items.push(['Show data: ' + (hit.ais.name || hit.ais.mmsi), () => this.trk.select(hit.key)], [hit.ais.act ? 'Sleep AIS target' : 'Activate AIS target', () => { hit.ais.act = !hit.ais.act; }], ['Acquire the echo (TT)', () => { if (!this.trk.acquireAt(hit.ais.px, hit.ais.py)) this.toast('No echo to acquire here'); }]);
       } else items.push(['Acquire target here', () => { const tt = this.trk.acquireAt(wp[0], wp[1]); if (tt) this.trk.select('tt:' + tt.num); else this.toast('No echo to acquire here'); }]);
@@ -284,9 +286,9 @@
     trialDialog() {
       const st = this.st, s = this.w.sensors();
       if (!st.trial.on) { st.trial.c = Math.round(s.hdg); st.trial.s = +s.stw.toFixed(1); }
-      const b = this.modal('Trial manoeuvre', `<p>Simulate a new own course and speed. Target data shows T-CPA / T-TCPA; vectors become relative to the trial velocity. "TRIAL" flashes on the PPI while it is on.</p>
-        <div class="form"><label>Trial course °T</label><input type="number" id="trC" value="${st.trial.c}"><label>Trial speed kn</label><input type="number" id="trS" step="0.5" value="${st.trial.s}"><label>Trial</label><span><button id="trOn" class="${st.trial.on ? 'on' : ''}">${st.trial.on ? 'ON' : 'OFF'}</button></span></div>`);
-      b.oninput = () => { st.trial.c = R.w360(+$('#trC').value); st.trial.s = +$('#trS').value; };
+      const b = this.modal('Trial manoeuvre', `<p>Try a new course and speed before you order them. The path allows for how this ship turns and changes speed. Target data shows the CPA you would get (T-CPA), a T stays on the screen, and the time to the turn counts down.</p>
+        <div class="form"><label>Trial course °T</label><input type="number" id="trC" value="${st.trial.c}"><label>Trial speed kn</label><input type="number" id="trS" step="0.5" value="${st.trial.s}"><label>Begin the turn in, minutes</label><input type="number" id="trD" min="0" max="30" step="1" value="${st.trial.delay || 0}"><label>Trial</label><span><button id="trOn" class="${st.trial.on ? 'on' : ''}">${st.trial.on ? 'ON' : 'OFF'}</button></span></div>`);
+      b.oninput = () => { st.trial.c = R.w360(+$('#trC').value); st.trial.s = +$('#trS').value; st.trial.delay = Math.max(0, +$('#trD').value || 0); st.trial.t0 = null; };
       $('#trOn').onclick = () => { st.trial.on = !st.trial.on; $('#trOn').textContent = st.trial.on ? 'ON' : 'OFF'; $('#trOn').classList.toggle('on', st.trial.on); if (st.trial.on) st.vecMode = 'R'; };
     }
     listDialog(kind) {
@@ -332,10 +334,12 @@
           <label>Pulse length</label><select data-k="pulse"><option value="AUTO">Auto by range</option><option value="SP">Short</option><option value="MP">Medium</option><option value="LP">Long</option></select>
           <label>Interference rejection</label><input type="checkbox" data-k="ir">
           <label>Echo enhance</label><input type="checkbox" data-k="enh">
+          <label>Scan correlation</label><input type="checkbox" data-k="avg">
           <label>Auto sea (STC)</label><input type="checkbox" data-k="autoSea">
           <label>Auto rain (FTC)</label><input type="checkbox" data-k="autoRain">
           <label>Auto tune</label><input type="checkbox" data-k="tuneAuto">
           <label>Performance monitor</label><span><button data-a="pm">Run check</button></span>
+          <label>IMO performance check</label><span><button data-a="imo">Measure</button></span>
         </div>
         <div data-pane="arpa" class="form" hidden>
           <label>CPA limit (NM)</label><input type="number" step="0.1" data-k="cpaLim" data-num>

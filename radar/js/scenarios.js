@@ -22,7 +22,7 @@
   (function () {
     const own = { x: 0, y: 0, hdg: 229, spd: 14, name: 'TRAINING SHIP' };
     const S = (x, y, hdg, spd, type, name, more) => Object.assign({ x, y, hdg, spd, type, name, ais: !!name && !/^FV/.test(name) }, more);
-    const fleet = [[-1.6, 5.2, 70], [-2.3, 4.6, 200], [-0.9, 4.4, 130], [-3.1, 5.6, 20], [-5.4, 1.9, 300], [-6.1, 1.4, 90], [-5.7, 0.9, 170], [-6.9, 1.7, 40], [2.6, -1.1, 250], [3.4, 0.4, 330]].map((f, i) => S(f[0], f[1], f[2], 2 + (i % 3), 'Fishing', 'FV ' + (i + 1), { rcs: 700 }));
+    const fleet = [[-1.6, 5.2, 70], [-2.3, 4.6, 200], [-0.9, 4.4, 130], [-3.1, 5.6, 20], [-5.4, 1.9, 300], [-6.1, 1.4, 90], [-5.7, 0.9, 170], [-6.9, 1.7, 40], [2.6, -1.1, 250], [3.4, 0.4, 330]].map((f, i) => S(f[0], f[1], f[2], 2 + (i % 3), 'Fishing', 'FV ' + (i + 1), { rcs: 60, h: 5 }));
     L.push({
       id: 'kestrel-bay', title: 'Outbound from Kestrel Bay', level: 'Intermediate', cat: 'Coastal',
       brief: 'You are outbound from Kestrel Bay at 14 knots, steering 229°. The route turns to 192° at the first waypoint and leaves through the southern entrance. Fishing boats are working on both sides and most of them carry no AIS. Inbound ships are coming up from the entrance.',
@@ -39,8 +39,8 @@
       buoys: [{ x: -7.4, y: -7.5, type: 'card-e', name: 'KESTREL', racon: 'K' }, { x: -10.6, y: -12.6, type: 'lat-s', name: 'No. 1' }, { x: -7, y: -13.4, type: 'lat-p', name: 'No. 2' }, { x: -1.3, y: 0.9, type: 'lat-s', name: 'No. 7' }],
       route: [[3.1, 2.7], [-8.1, -7.04], [-9.6, -14.1]],
       ships: [
-        S(-5.2, -5.9, 40, 12, 'Container', 'ALMA TRADER', { dest: 'KESTREL' }), S(-3.3, -6.6, 12, 9, 'Cargo', 'LINDEN'), S(-4, -9, 66, 10, 'Tanker', 'CORAL BAY', { dest: 'KESTREL' }), S(-6.3, -10.1, 352, 11, 'Bulk carrier', 'HARROW'), S(-8.9, -8.9, 24, 13, 'Ferry', 'ISLA NORTE'),
-        S(1.6, 1.9, 262, 8, 'Tug', 'BRAVO TUG'), S(-3.9, 2.9, 118, 7, 'Cargo', 'COASTER', { ais: false }), S(1.2, 3.9, 176, 6, 'Pleasure craft', 'MOTOR YACHT', { ais: false, rcs: 200 }),
+        S(-5.2, -5.9, 40, 12, 'Container', 'ALMA TRADER', { dest: 'KESTREL', act: 'rules' }), S(-3.3, -6.6, 12, 9, 'Cargo', 'LINDEN', { act: 'rules' }), S(-4, -9, 66, 10, 'Tanker', 'CORAL BAY', { dest: 'KESTREL', act: 'rules' }), S(-6.3, -10.1, 352, 11, 'Bulk carrier', 'HARROW', { act: 'late' }), S(-8.9, -8.9, 24, 13, 'Ferry', 'ISLA NORTE', { act: 'rules' }),
+        S(1.6, 1.9, 262, 8, 'Tug', 'BRAVO TUG'), S(-3.9, 2.9, 118, 7, 'Cargo', 'COASTER', { ais: false }), S(1.2, 3.9, 176, 6, 'Pleasure craft', 'MOTOR YACHT', { ais: false, rcs: 12, h: 4 }),
       ].concat(fleet),
     });
   })();
@@ -82,7 +82,7 @@
       grade: { minCpa: 1.0, expect: { rule: 14, ship: 'EVER BRIGHT', turn: 'stbd' } }, duration: 25,
       ref: { lat: 36.5, lon: -12.2 }, time: '10:00', own: Object.assign({ mode: 'AUTO' }, own),
       env: { seaState: 2, windDir: 20, windSpd: 10 },
-      ships: [cpaShip(own, 182, 15, 0.15, 21, 1, { name: 'EVER BRIGHT', type: 'Container', mmsi: '563012300', dest: 'GIBRALTAR' })],
+      ships: [cpaShip(own, 182, 15, 0.15, 21, 1, { act: 'rules', name: 'EVER BRIGHT', type: 'Container', mmsi: '563012300', dest: 'GIBRALTAR' })],
     });
   })();
 
@@ -265,7 +265,7 @@
       const c = R.w360(hdg + 180 + rel + (rnd() - 0.5) * 40);
       const cpa = rnd() * 0.8, tcpa = 12 + rnd() * 18;
       const s = cpaShip(own, Math.round(c), +spd.toFixed(1), +cpa.toFixed(2), tcpa, rnd() < 0.5 ? 1 : -1,
-        { name: names[Math.floor(rnd() * names.length)] + (i ? ' ' + (i + 1) : ''), type, ais: rnd() < 0.7 });
+        { name: names[Math.floor(rnd() * names.length)] + (i ? ' ' + (i + 1) : ''), type, ais: rnd() < 0.7, act: spd > 8.9 ? ['rules', 'rules', 'late', 'none'][Math.floor(rnd() * 4)] : 'none' });
       ships.push(s);
     }
     return {

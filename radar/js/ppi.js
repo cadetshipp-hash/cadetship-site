@@ -144,13 +144,22 @@
     /* ---------- video ---------- */
     prepare() {
       const w = this.w, st = this.st, o = w.own, rp = (this.rp = R.radarParams(st, w)), objs = (this.objs = []);
-      const add = (x, y, rcs, h, len, beam, hdg, racon) => {
+      const pr = R.prop(w), G = (n) => { const a = Math.sin(n * 12.9898) * 43758.5453, b = Math.sin(n * 78.233) * 12543.123; return Math.sqrt(-2 * Math.log(1 - (a - Math.floor(a)) + 1e-9)) * Math.cos(6.2832 * (b - Math.floor(b))); };
+      let no = 0; const scan = this.scan || 0;
+      const add = (x, y, rcs, h, len, beam, hdg, racon, rcsS) => {
         const dx = x - o.x, dy = y - o.y, rng = Math.hypot(dx, dy);
-        if (rng < 0.015 || rng > R.horizon(o.antennaH, h)) return;
+        no++; if (rng < 0.0216 || rng > 1.15 * pr * R.horizon(o.antennaH, h)) return;
         const brg = R.brg(dx, dy), a = (hdg - brg) * D2R, L = len / 1852, B = beam / 1852, s = Math.abs(Math.sin(a)), c = Math.abs(Math.cos(a));
-        objs.push({ rng, brg, racon, half: Math.atan2((L * s + B * c) / 2, rng) / D2R, depth: (L * c + B * s) / 2, amp: R.objAmp(rcs, rng) * Math.exp(-rp.rainAtt * R.rainPath(w, o.x, o.y, brg, rng).path) });
+        // echo strength varies from scan to scan (slow fluctuation) and falls in rain and behind the funnel
+        const q = R.r80({ rcs, h, rcsS }, rp.sband, o.antennaH, pr) / rng, half = Math.atan2((L * s + B * c) / 2, rng) / D2R, depth = (L * c + B * s) / 2, k = Math.exp(-rp.rainAtt * R.rainPath(w, o.x, o.y, brg, rng).path) * R.blind(o, brg) * Math.max(0.05, 1 + 0.3 * G(no * 17.3 + scan * 3.71));
+        objs.push({ rng, brg, racon, half, depth, amp: 0.417 * Math.pow(q, 1.2) * k });
+        // false echoes of strong, close targets: side lobes, repeats between two ships beam-on, reflection off the funnel
+        const p = 0.417 * q * q * k; if (p < 12) return;
+        for (const [d, g] of [[3.6, 0.006], [7, 0.0035], [10.4, 0.002]]) for (const z of [-1, 1]) objs.push({ rng, brg: brg + z * (half + d), half: 0.5, depth: 0, amp: p * g });
+        if (rng < 1.6 && s > 0.94 && len > 90) { objs.push({ rng: rng * 2, brg, half: half * 0.3, depth: depth * 0.5, amp: p * 0.004 }); objs.push({ rng: rng * 3, brg, half: half * 0.15, depth: depth * 0.5, amp: p * 0.0016 }); }
+        const bl = (o.blind || [])[0]; if (bl && rng < 2 && Math.abs(R.w180(brg - o.hdg - bl[0])) > 25) objs.push({ rng: rng + 0.02, brg: o.hdg + bl[0], half: Math.min(half * 0.5, bl[1] / 4), depth: depth * 0.5, amp: p * 0.002 });
       };
-      for (const s of w.ships) add(s.x, s.y, s.rcs, s.h, s.len, s.beam, s.hdg);
+      for (const s of w.ships) add(s.x, s.y, s.rcs, s.h, s.len, s.beam, s.hdg, 0, s.rcsS);
       const on = Math.floor(w.t / 15) % 3 !== 2;
       for (const b of w.buoys) add(b.x, b.y, b.rcs || 12, b.h || 4, 3, 3, 0, on && b.racon);
       this.sarts = st.band === 'X' ? w.sart.filter((s) => s.on).map((s) => ({ rng: Math.hypot(s.x - o.x, s.y - o.y), brg: R.brg(s.x - o.x, s.y - o.y) })).filter((s) => s.rng < 9) : [];
@@ -165,7 +174,7 @@
       const NA = this.NA;
       if (this.fresh) { this.fresh = false; for (let j = 0; j < NA; j++) this.rawSpoke(j); for (let j = 0; j < NA; j++) this.paintSpoke(j); return; }
       const f = (NA * dt) / 2.5 + this.frac; let n = Math.floor(f); this.frac = f - n; n = Math.min(n, NA >> 1);
-      for (; n > 0; n--) { this.spoke = (this.spoke + 1) % NA; this.rawSpoke((this.spoke + this.half) % NA); this.paintSpoke(this.spoke); }
+      for (; n > 0; n--) { this.spoke = (this.spoke + 1) % NA; if (!this.spoke) this.scan = (this.scan || 0) + 1; this.rawSpoke((this.spoke + this.half) % NA); this.paintSpoke(this.spoke); }
     }
     /* extended returns — terrain, sea, rain — before the beam smears them */
     rawSpoke(j) {
@@ -187,15 +196,15 @@
         if (start != null) segs.push([start, 200, p.h]);
       }
       segs.sort((a, b) => a[0] - b[0]);
-      let maxA = -1e9;
+      let maxA = -1e9; const prp = R.prop(w), refr = 4.88 * prp * prp;
       for (const [a0, b0, h] of segs) {
         const i1 = Math.min(nb, Math.ceil(b0 / k));
         for (let i = Math.max(0, Math.floor(a0 / k)); i < i1; i++) {
           const r = i * k + 1e-3, x = o.x + r * sT, y = o.y + r * cT, inl = Math.min(r - a0, b0 - r);
           const up = Math.min(1, Math.max(0.05, inl / 1.1));
           const tex = R.noise2(x * 13, y * 13), e = h * (0.1 + 0.9 * up) * (0.2 + 1.5 * R.fbm(x * 1.15 + 40, y * 1.15 + 9)) + 14 * tex;
-          const ang = (e - o.antennaH - (r * r) / 4.88) / r;
-          if (ang >= maxA) { maxA = ang; if (e > (r / 2.21 - 5.5) ** 2 * (r > 12.2 ? 1 : 0)) raw[base + i] = (0.72 + 0.6 * tex) * R.clamp(1.25 - r / 34, 0.3, 1); }
+          const ang = (e - o.antennaH - (r * r) / refr) / r;
+          if (ang >= maxA) { maxA = ang; const lh = Math.max(1, e), rs = R.horizon(o.antennaH, lh) * (0.52 + 0.28 * R.clamp(Math.log(lh / 3) / 3, 0, 1)) * prp; raw[base + i] = (0.72 + 0.6 * tex) * Math.min(1 + Math.min(3, 1 / r), Math.pow(rs / r, 2) * 0.55); }
           else if (ang > maxA - 0.7 / (0.4 + r) && tex > 0.62) raw[base + i] = 0.5;
         }
       }
@@ -206,7 +215,7 @@
         if (f > 0) raw[base + i] += q.i * Math.min(1, f * 1.7) * rp.rainMul * 0.78 * Math.random() * (0.5 + R.noise2((o.x + r * sT) * 5, (o.y + r * cT) * 5));
       }
       if (rain.length) { let p = 0; for (let i = 0; i < nb; i++) { const r = i * k; for (const q of rain) if (r > q.t0 && r < q.t1) p += k * q.i; if (p > 0) raw[base + i] *= Math.exp(-rp.rainAtt * p * 0.6); } }
-      for (let i = 0; i < nb; i++) if (raw[base + i] > 0) raw[base + i] *= 0.6 + 0.8 * Math.random();
+      const bl = R.blind(o, th); for (let i = 0; i < nb; i++) if (raw[base + i] > 0) raw[base + i] *= bl * (0.6 + 0.8 * Math.random());
     }
     paintSpoke(j) {
       const { NA, nb, half, wts, raw, rp, st, w } = this, a = this.acc2, out = this.out, k = this.range / NR;
@@ -218,8 +227,8 @@
       const th = ((j + 0.5) * 360) / NA + this.off, put = (r0, r1, v) => { let i = Math.max(0, Math.floor(r0 / k)); const e = Math.min(nb, Math.max(i + (this.small ? 3 : 4), Math.ceil(r1 / k))); for (; i < e; i++) if (a[i] < v) { a[i] = v; if (v > 0.3) tr[i] = 1; } };
       for (const ob of this.objs) {
         const d = Math.abs(R.w180(th - ob.brg)); if (d > ob.half + 2.2 * rp.bw) continue;
-        const e = Math.max(0, d - ob.half) / rp.bw, g = Math.exp(-2.77 * e * e), v = Math.min(ob.amp, 2.2) * g;
-        if (v > 0.02) put(ob.rng - ob.depth, ob.rng + ob.depth + rp.pulseNM, v * (0.8 + 0.4 * Math.random()));
+        const e = Math.max(0, d - ob.half) / rp.bw, g = Math.exp(-2.77 * e * e), v = Math.min(ob.amp, 7) * g;
+        if (v > 0.02) put(ob.rng - ob.depth, ob.rng + ob.depth + rp.pulseNM, v * (0.92 + 0.16 * Math.random()));
         if (ob.racon && ob.rng < 12 && g > 0.3) { let r = ob.rng + 0.12; for (const ch of MORSE[ob.racon] || '-.-') { const L = ch === '-' ? 0.45 : 0.15; put(r, r + L, 0.95 * g); r += L + 0.15; } }
       }
       for (const s of this.sarts) {
@@ -233,6 +242,10 @@
         v /= 1 + stcK * Math.exp((-(i + 0.5) * k) / Rc);
         if (ftcK > 0) { const e = ema; ema = e * (1 - fk) + v * fk; v = Math.max(0, v - ftcK * e * 1.1); }
         const g = v * G; out[i] = g <= thr ? 0 : g >= 1 ? 255 : 6 + ((g - thr) / (1 - thr)) * 249;
+      }
+      if (st.avg) { // scan correlation: an echo must also have been there on the last scan
+        const P = this.prev || (this.prev = new Uint8Array(NA * NMAX)), b = j * NMAX, l = ((j + NA - 1) % NA) * NMAX, r = ((j + 1) % NA) * NMAX;
+        for (let i = 0; i < nb; i++) { const was = P[b + i] | P[l + i] | P[r + i] | (i ? P[b + i - 1] : 0) | P[b + i + 1]; P[b + i] = out[i] > 5 ? 1 : 0; if (!was) out[i] = 0; }
       }
       if (st.enh) for (let i = nb - 1; i >= 3; i--) out[i] = Math.max(out[i], out[i - 1], out[i - 2], out[i - 3]);
       if ((!st.ir || w.faults.interference) && Math.random() < (w.faults.interference ? 0.1 : 0.05)) for (let i = Math.floor(Math.random() * 14), s = 12 + Math.floor(Math.random() * 8); i < nb; i += s) out[i] = 200;
@@ -341,9 +354,9 @@
 
       const msg = (t, col, y, px) => { c.font = F(px || 24, 1); const W = c.measureText(t).width + 28 * u, H = (px || 24) * 1.7 * u; c.fillStyle = 'rgba(0,0,0,.72)'; c.fillRect(cx - W / 2, cy + y * Rp - H / 2, W, H); c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, cx, cy + y * Rp); };
       if (w.faults.radarFail && st.tx) msg('NO VIDEO', '#ff5a4a', -0.35); else if (!st.tx) msg('STANDBY', '#ddd', -0.35, 34); else if (st.warm > 0) msg('PREHEAT ' + R.fmm(st.warm / 60), '#ffb347', -0.35, 34);
-      if (st.trial.on) msg('T', '#ffb347', 0.86, 40);
+      if (st.trial.on) msg('T' + (st.trial.left > 0 ? '  ' + R.fmm(st.trial.left / 60) : ''), '#ffb347', 0.86, 40);
       if (this.small) return;
-      if (w.own.aground) msg('OWN SHIP AGROUND', '#ff5a4a', 0.25); if (w.stats.collisions.length && this.flash) msg('COLLISION', '#ff5a4a', 0.14); if (w.paused) msg('SIMULATION PAUSED', '#cfcfcf', -0.55, 18);
+      if (w.own.aground) msg('OWN SHIP AGROUND', '#ff5a4a', 0.25); if (w.stats.collisions.length && this.flash) msg('COLLISION', '#ff5a4a', 0.14); if (w.paused && w.scn.id !== 'exam-picture') msg('SIMULATION PAUSED', '#cfcfcf', -0.55, 18);
     }
 
     drawMap(c, lw) {
@@ -383,17 +396,17 @@
         for (let j = tt.hist.length - 1; j >= 0 && n < 4; j--) { const h = tt.hist[j]; if (last - h.t < st.ppInt - 1) continue; last = h.t; n++; const [x, y] = st.vecMode === 'R' ? this.w2s(h.x - h.ox + s.x, h.y - h.oy + s.y) : this.w2s(h.x, h.y); c.beginPath(); c.arc(x, y, 1.9 * u, 0, 7); c.fill(); }
       }
     }
-    ownVel() { const s = this.sens; return this.st.stab === 'SEA' ? R.vel(s.hdg, s.stw) : [s.gx, s.gy]; }
+    ownVel() { const s = this.sens, r = this.st.stab === 'REF' && this.trk.ref; return this.st.stab === 'SEA' ? R.vel(s.hdg, s.stw) : r ? [s.gx - r[0], s.gy - r[1]] : [s.gx, s.gy]; }
     setDrift() { const s = this.sens, [wx, wy] = R.vel(s.hdg, s.stw); return [s.gx - wx, s.gy - wy]; }
-    tgtTrueVel(vx, vy) { if (this.st.stab !== 'SEA') return [vx, vy]; const [a, b] = this.setDrift(); return [vx - a, vy - b]; }
+    tgtTrueVel(vx, vy) { const r = this.st.stab === 'REF' && this.trk.ref; if (r) return [vx - r[0], vy - r[1]]; if (this.st.stab !== 'SEA') return [vx, vy]; const [a, b] = this.setDrift(); return [vx - a, vy - b]; }
     vline(c, x, y, V, dash, w) { c.setLineDash(dash); c.lineWidth = w; c.beginPath(); c.moveTo(x, y); c.lineTo(x + V[0], y + V[1]); c.stroke(); c.setLineDash([]); }
     drawOwn(c, ha, lw) {
       const st = this.st, u = this.u, x = this.osx, y = this.osy, o = this.w.own, L = (o.len / 1852) * this.scale, B = (o.beam / 1852) * this.scale;
       c.strokeStyle = '#fff'; c.lineWidth = lw * 1.2;
       if (st.outline && L > 14 * u) { c.save(); c.translate(x, y); c.rotate(ha); c.beginPath(); c.moveTo(0, -L * 0.75); c.quadraticCurveTo(B / 2, -L * 0.6, B / 2, -L * 0.45); c.lineTo(B / 2, L * 0.25); c.lineTo(-B / 2, L * 0.25); c.lineTo(-B / 2, -L * 0.45); c.quadraticCurveTo(-B / 2, -L * 0.6, 0, -L * 0.75); c.stroke(); c.restore(); }
       else { const a = Math.cos(ha), b = Math.sin(ha), d = 5 * u; c.beginPath(); c.moveTo(x - a * d, y - b * d); c.lineTo(x + a * d, y + b * d); c.stroke(); }
-      if (st.vecMode === 'T') { const V = this.vec(...this.ownVel(), st.vecMin); this.vline(c, x, y, V, [7 * u, 4 * u], lw * 2); const L2 = Math.hypot(...V) || 1, ax = V[0] / L2, ay = V[1] / L2, d = 5 * u; c.beginPath(); for (const q of st.stab === 'GND' ? [0, 5 * u] : [0]) { const X = x + V[0] - ax * q, Y = y + V[1] - ay * q; c.moveTo(X - (ax - ay) * d, Y - (ay + ax) * d); c.lineTo(X, Y); c.lineTo(X - (ax + ay) * d, Y - (ay - ax) * d); } c.lineWidth = lw * 1.2; c.stroke(); }
-      if (st.trial.on) { c.strokeStyle = '#ffb347'; this.vline(c, x, y, this.vec(...R.vel(st.trial.c, st.trial.s), st.vecMin), [4 * u, 3 * u], lw * 2); }
+      if (st.vecMode === 'T') { const V = this.vec(...this.ownVel(), st.vecMin); this.vline(c, x, y, V, [7 * u, 4 * u], lw * 2); const L2 = Math.hypot(...V) || 1, ax = V[0] / L2, ay = V[1] / L2, d = 5 * u; c.beginPath(); for (const q of st.stab !== 'SEA' ? [0, 5 * u] : [0]) { const X = x + V[0] - ax * q, Y = y + V[1] - ay * q; c.moveTo(X - (ax - ay) * d, Y - (ay + ax) * d); c.lineTo(X, Y); c.lineTo(X - (ax + ay) * d, Y - (ay - ax) * d); } c.lineWidth = lw * 1.2; c.stroke(); }
+      const Q = st.trial.on && this.trk.tp; if (Q) { c.strokeStyle = '#ffb347'; c.lineWidth = lw * 2; c.beginPath(); for (const [, a, b] of Q.P) c.lineTo(...this.w2s(a, b)); const e = this.w2s(Q.x, Q.y); c.stroke(); this.vline(c, ...e, this.vec(Q.vx, Q.vy, Math.max(0, st.vecMin - Q.t / 60)), [4 * u, 3 * u], lw * 2); }
     }
     drawTargets(c, lw) {
       const st = this.st, trk = this.trk, u = this.u, W = '#ececec', RED = '#ff4636', un = (k) => { const a = trk.al.m.get(k); return a && !a.ack; };
@@ -423,7 +436,7 @@
         c.strokeStyle = c.fillStyle = tt.danger || tt.lost ? RED : W; c.lineWidth = lw * (tt.danger ? 2 : 1.3);
         c.setLineDash(tt.ready || tt.lost ? [] : [3 * u, 3 * u]); c.beginPath(); c.arc(x, y, 7 * u, 0, 7); c.stroke(); c.setLineDash([]);
         if (tt.lost) cross(x, y, 8 * u); else if (tt.ready) this.vline(c, x, y, vecOf(tt.vx, tt.vy), [5 * u, 3.5 * u], lw * (tt.danger ? 2 : 1.2));
-        if (st.showLabels) label(String(tt.num), x + 11 * u, y - 9 * u);
+        if (st.showLabels) label(String(tt.num) + (st.refTT === tt.num ? ' R' : ''), x + 11 * u, y - 9 * u);
       }
     }
   }

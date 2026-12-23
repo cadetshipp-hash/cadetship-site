@@ -37,7 +37,7 @@
       this.scn = { id: s.id || 'custom', title: s.title || 'Custom exercise', brief: s.brief || '', objectives: s.objectives || [], duration: s.duration || 0, grade: s.grade || null };
       if (s.ref) this.ref = s.ref;
       if (s.time) { const [h, m] = s.time.split(':').map(Number); this.clock0 = Date.UTC(2026, 0, 1, h, m, 0); }
-      Object.assign(this.own, s.own || {});
+      Object.assign(this.own, { blind: s.id && /^lesson-/.test(s.id) ? [] : [[180, 5, 0.04], [0, 1.4, 0.5]] }, s.own || {});
       const o = this.own;
       o.setCourse = s.own && s.own.setCourse != null ? s.own.setCourse : o.hdg;
       if (o.spd != null) { o.stw = o.spd; delete o.spd; }
@@ -71,7 +71,7 @@
       const s = Object.assign({
         id: R.uid('s'), name: 'VESSEL', type, mmsi: String(200000000 + Math.floor(Math.random() * 599999999)),
         callsign: '', imo: '', x: 0, y: 0, hdg: 0, spd: 10, len: d.len, beam: d.beam, rcs: d.rcs, h: d.h,
-        ais: true, aisClass: 'A', status: type === 'Fishing' ? 'Engaged in fishing' : (type === 'Sailing' ? 'Under way sailing' : 'Under way using engine'),
+        ais: true, aisClass: 'A', status: type === 'Fishing' ? 'Engaged in fishing' : (type === 'Sailing' ? 'Under way sailing' : 'Under way using engine'), act: 'none',
         dest: '', draught: 8.5, rotMax: 0, accel: 0, sched: [], rot: 0,
       }, sh);
       if (s.cOrd == null) s.cOrd = s.hdg;
@@ -111,6 +111,7 @@
           if (o.c != null) s.cOrd = R.w360(o.c);
           if (o.s != null) s.sOrd = o.s;
         }
+        if (s.act && s.act !== 'none' && this.t - (s.lk || 0) > 2) { s.lk = this.t; R.CR.steer(this, s); }
         const dc = R.w180(s.cOrd - s.hdg);
         const maxTurn = (s.rotMax / 60) * dt;
         const turn = R.clamp(dc, -maxTurn, maxTurn);
@@ -257,7 +258,7 @@
       const snap = {
         t: this.t, paused: this.paused, scale: this.scale, clock: this.now(), ref: this.ref,
         own: { x: o.x, y: o.y, hdg: o.hdg, stw: o.stw, gx: o.gx, gy: o.gy, rot: o.rot, rudder: o.rudder, rudderOrder: o.rudderOrder, tele: o.tele, teleAck: o.teleAck, rpm: o.rpm, mode: o.mode, setCourse: o.setCourse, len: o.len, name: o.name, aground: o.aground, maxSpd: o.maxSpd },
-        ships: this.ships.map((s) => ({ id: s.id, name: s.name, type: s.type, mmsi: s.mmsi, callsign: s.callsign, x: s.x, y: s.y, hdg: s.hdg, spd: s.spd, cOrd: s.cOrd, sOrd: s.sOrd, gx: s.gx, gy: s.gy, len: s.len, beam: s.beam, ais: s.ais, aisClass: s.aisClass, status: s.status, dest: s.dest, rcs: s.rcs, rotMax: s.rotMax, sched: s.sched })),
+        ships: this.ships.map((s) => ({ id: s.id, name: s.name, type: s.type, mmsi: s.mmsi, callsign: s.callsign, x: s.x, y: s.y, hdg: s.hdg, spd: s.spd, cOrd: s.cOrd, sOrd: s.sOrd, gx: s.gx, gy: s.gy, len: s.len, beam: s.beam, ais: s.ais, aisClass: s.aisClass, status: s.status, dest: s.dest, rcs: s.rcs, h: s.h, rotMax: s.rotMax, sched: s.sched, act: s.act })),
         env: this.env, faults: this.faults, rain: this.rain, buoys: this.buoys, sart: this.sart, scn: this.scn,
         stats: this.stats, landVer: this.landVer, events: this.events.slice(-40),
       };

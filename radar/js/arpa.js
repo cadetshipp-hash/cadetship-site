@@ -5,12 +5,12 @@
 
   R.defaultStation = () => ({
     tx: false, warm: 0, band: 'X', rangeIdx: 7, rings: false, orient: 'NUP', motion: 'RM', offX: 0, offY: 0, cupRef: 0,
-    gain: 72, sea: 45, rain: 0, autoSea: true, autoRain: false, tuneAuto: true, tune: 60, pulse: 'AUTO', ir: true, enh: false,
+    gain: 72, sea: 45, rain: 0, autoSea: true, autoRain: false, tuneAuto: true, tune: 60, pulse: 'AUTO', ir: true, enh: false, avg: false,
     stab: 'GND', vecMode: 'T', vecMin: 6, ppInt: 60, trails: 'T', trailMin: 6,
     ebl: [{ on: true, brg: 126.2, rel: false }, { on: true, brg: 9.8, rel: false }], vrm: [{ on: false, rng: 6 }, { on: true, rng: 3 }],
     ebl2Origin: null, eblOffset: false, pi: [{ on: false, brg: 0, off: 1 }, { on: false, brg: 0, off: -1 }, { on: false, brg: 90, off: 1 }, { on: false, brg: 90, off: -1 }],
     cpaLim: 1.0, tcpaLim: 12, ttOn: true, aisOn: true, aisFilter: 0, aisAutoAct: true, aisActRange: 12, assoc: true,
-    trial: { on: false, c: 0, s: 12, delay: 0 }, map: true, sweep: true, stern: false, outline: true, hl: true,
+    trial: { on: false, c: 0, s: 12, delay: 0 }, refTT: null, map: true, sweep: true, stern: false, outline: true, hl: true,
     palette: 'day', echo: 'yellow', brill: 1, sound: true,
     az: [{ on: false, r1: 3, r2: 4, b1: 300, b2: 60 }, { on: false, r1: 5, r2: 6, b1: 0, b2: 0 }],
     marks: [], showLabels: true,
@@ -29,19 +29,25 @@
     const tune = st.tuneAuto ? 1 : Math.exp(-Math.pow((st.tune - 60) / 22, 2));
     return {
       range, pulse, pulseNM, sea, rain, sband,
-      bw: sband ? 1.9 : 0.95,
+      bw: sband ? 1.8 : 0.95,
       G: Math.pow(10, (st.gain - 70) / 40) * tune * (w.faults.magnetron == null ? 1 : w.faults.magnetron),
       thr: 0.35,
       seaA: 0.24 * ss * (sband ? 0.45 : 1), Rc: 0.35 + 0.22 * ss,
-      stcK: (sea / 100) * 12, ftcK: (rain / 100) * 0.9,
+      stcK: Math.pow(sea / 100, 1.6) * 24, ftcK: (rain / 100) * 0.9,
       rainMul: sband ? 0.25 : 1, rainAtt: sband ? 0.05 : 0.55,
     };
   };
-  R.objAmp = function (rcs, rng) {
-    const P = 10 * Math.log10(Math.max(rcs, 0.1)) - 40 * Math.log10(Math.max(rng, 0.08)) + 10;
-    // weak echoes follow a soft threshold; strong echoes keep growing so they survive SEA (STC) and saturate the display
-    return (1 / (1 + Math.exp(-P / 3))) * (1 + Math.max(0, P) / 6);
+  /* Range (NM) at which a target shows on 8 scans out of 10 in clear conditions. Fitted so that every row of
+     Table 2 of IMO resolution MSC.192(79) is met with the antenna at 15 m; see R.selfTest in exam.js. */
+  R.prop = (w) => ({ sub: 0.8, super: 1.15, duct: 1.5 }[w.env && w.env.prop] || 1);
+  R.r80 = function (ob, sband, ha, prop) {
+    const s = ob.rcs || 12, h = Math.max(0.5, ob.h || 4), ss = ob.rcsS || (s <= 12 ? s * 0.1 : s * 0.4);
+    const e = sband ? 4.18 * Math.pow(ss, 0.263) * Math.pow(h / 3.5, 0.5) : 5.15 * Math.pow(s / 10, 0.091) * Math.pow(h / 3.5, 0.47);
+    return Math.min(e * Math.pow(ha / 15, 0.25), 0.73 * R.horizon(ha, h)) * (prop || 1);
   };
+  R.objAmp = (r80, rng) => 0.417 * Math.pow(r80 / Math.max(rng, 0.03), 1.2);
+  /* shadow of funnel and masts, by relative bearing: [centre, width, what gets through] */
+  R.blind = function (o, brg) { let k = 1; for (const [c, wd, a] of o.blind || []) if (Math.abs(R.w180(brg - o.hdg - c)) < wd / 2) k = Math.min(k, a); return k; };
   /* Path length (NM) inside rain cells between own ship and range rng along brg, and in-rain level at rng. */
   R.rainPath = function (w, ox, oy, brg, rng) {
     const dx = Math.sin(brg * R.D2R), dy = Math.cos(brg * R.D2R);
@@ -58,21 +64,17 @@
     return { path, level };
   };
   /* Is a point target visible to the radar now? Returns {ok, amp}. Uses true geometry. */
+  const Phi = (x) => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), p = 0.3989423 * Math.exp((-x * x) / 2) * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
   R.detect = function (w, st, rp, obj) {
-    if (!st.tx || st.warm > 0 || w.faults.radarFail) return { ok: false, amp: 0 };
-    const o = w.own;
-    const dx = obj.x - o.x, dy = obj.y - o.y, rng = Math.hypot(dx, dy);
-    if (rng > R.horizon(o.antennaH, obj.h || 5)) return { ok: false, amp: 0 };
-    if (rng < 0.02) return { ok: false, amp: 0 };
-    const brg = R.brg(dx, dy);
-    const rpth = R.rainPath(w, o.x, o.y, brg, rng);
-    let amp = R.objAmp(obj.rcs || 10, rng) * Math.exp(-rp.rainAtt * rpth.path);
-    const stc = 1 / (1 + rp.stcK * Math.exp(-rng / rp.Rc));
-    const dirF = 1 + 0.6 * Math.cos((brg - w.env.windDir) * R.D2R);
-    const clutter = rp.seaA * Math.exp(-rng / rp.Rc) * dirF * 1.4 + rpth.level * rp.rainMul * (1 - rp.ftcK * 0.8);
-    const sig = amp * stc * rp.G;
-    const ok = sig > rp.thr * 1.05 && amp > clutter * 1.3 + 0.02;
-    return { ok, amp: sig };
+    const no = { ok: false, pd: 0, amp: 0 };
+    if (!st.tx || st.warm > 0 || w.faults.radarFail) return no;
+    const o = w.own, dx = obj.x - o.x, dy = obj.y - o.y, rng = Math.hypot(dx, dy), pr = R.prop(w);
+    if (rng < 0.0216 || rng > 1.15 * pr * R.horizon(o.antennaH, obj.h || 4)) return no; // 40 m minimum range
+    const brg = R.brg(dx, dy), q = R.rainPath(w, o.x, o.y, brg, rng), e = Math.exp(-rng / rp.Rc);
+    const amp = R.objAmp(R.r80(obj, rp.sband, o.antennaH, pr), rng) * Math.exp(-rp.rainAtt * q.path) * R.blind(o, brg);
+    const clutter = rp.seaA * e * (1 + 0.6 * Math.cos((brg - w.env.windDir) * R.D2R)) * 1.25 + q.level * rp.rainMul * (1 - rp.ftcK * 0.8);
+    const need = Math.max(rp.thr * (1 + rp.stcK * e) / rp.G, clutter * 1.25), pd = Phi((amp / need - 1) / 0.3);
+    return { ok: pd > 0.4, pd, amp };
   };
 
   /* ---------- alarms ---------- */
@@ -127,8 +129,8 @@
       const [px, py] = R.pol(brg, rng);
       return { x: s.x + px, y: s.y + py, rng, brg };
     }
-    acquireAt(x, y, auto) {
-      if (this.tts.length >= 100) { this.al.set('ttfull', true, 'TT CAPACITY FULL (100)', 'caution'); return null; }
+    acquireAt(x, y, auto, more) {
+      if (this.tts.length >= 40) return null; // Table 1: 40 targets for ships of 10,000 gt and over
       const rp = R.radarParams(this.st, this.w);
       let best = null, bd = Infinity;
       for (const ob of this.objects()) {
@@ -136,7 +138,7 @@
         const p = this.shown(ob), d = Math.hypot(p.x - x, p.y - y);
         if (d < bd) { bd = d; best = { ob, p }; }
       }
-      const tol = Math.max(0.06, R.RANGES[this.st.rangeIdx] * 0.04);
+      const tol = Math.max(0.06, R.RANGES[this.st.rangeIdx] * 0.04, more || 0);
       if (!best || bd > tol) return null;
       if (this.tts.some((t) => !t.lost && Math.hypot(t.x - best.p.x, t.y - best.p.y) < 0.08)) return null;
       const tt = { num: this.nextNum++, oid: best.ob.id, x: best.p.x, y: best.p.y, vx: 0, vy: 0, t0: this.w.t, meas: [], miss: 0, lost: false, hist: [], auto: !!auto };
@@ -165,13 +167,14 @@
       const w = this.w, st = this.st, rp = R.radarParams(st, w);
       const objs = this.objects();
       const vis = [];
-      for (const ob of objs) if (R.detect(w, st, rp, ob).ok) vis.push({ ob, p: this.shown(ob) });
+      for (const ob of objs) if (Math.random() < R.detect(w, st, rp, ob).pd) vis.push({ ob, p: this.shown(ob) });
       const used = new Set();
       for (const tt of this.tts) {
         if (tt.lost) { tt.x += (tt.vx / 3600) * 2.5; tt.y += (tt.vy / 3600) * 2.5; continue; }
         const px = tt.x + (tt.vx / 3600) * 2.5, py = tt.y + (tt.vy / 3600) * 2.5;
         const s = w.sensors();
         const rng = Math.hypot(px - s.x, py - s.y);
+        if (tt.win && tt.win.length > 30) tt.win = tt.win.slice(-10);
         const gate = (tt.meas.length < 6 ? 0.25 : 0.1) + 0.01 * rng;
         let best = null, bd = Infinity;
         for (const v of vis) {
@@ -180,11 +183,11 @@
           if (d < gate && d < bd) { bd = d; best = v; }
         }
         if (best) {
-          used.add(best.ob.id); tt.oid = best.ob.id; tt.miss = 0;
+          used.add(best.ob.id); if (tt.oid !== best.ob.id && tt.ready) w.log('alarm', 'Target swap: TT ' + tt.num + ' has jumped to another echo'); tt.oid = best.ob.id; (tt.win = tt.win || []).push(1);
           if (this.al.m.has('lost:' + tt.num)) this.al.set('lost:' + tt.num, false);
           // measurement noise: bearing 0.25°, range 10 m + 0.3 %
-          const nb = (Math.random() + Math.random() + Math.random() - 1.5) * 0.35;
-          const nr = (Math.random() + Math.random() + Math.random() - 1.5) * (0.008 + 0.003 * best.p.rng);
+          const nb = (Math.random() + Math.random() + Math.random() - 1.5) * 0.26;
+          const nr = (Math.random() + Math.random() + Math.random() - 1.5) * (0.006 + 0.002 * best.p.rng);
           const [mx, my] = R.pol(best.p.brg + nb, best.p.rng + nr);
           const m = { t: w.t, x: s.x + mx, y: s.y + my };
           // manoeuvre detection: consistent large residuals shorten the filter window
@@ -195,8 +198,9 @@
           while (tt.meas.length > 72) tt.meas.shift();
           this._fit(tt);
         } else {
-          tt.miss++; tt.x = px; tt.y = py;
-          if (tt.miss >= 5) { tt.lost = true; tt.lostT = w.t; this.al.set('lost:' + tt.num, true, 'LOST TT ' + tt.num, 'warning'); w.log('alarm', 'Lost target TT ' + tt.num); }
+          (tt.win = tt.win || []).push(0); tt.x = px; tt.y = py;
+          // keep the track while the echo shows on 5 of the last 10 scans
+          if (tt.win.slice(-10).filter((q) => !q).length > 5) { tt.lost = true; tt.lostT = w.t; this.al.set('lost:' + tt.num, true, 'LOST TT ' + tt.num, 'warning'); w.log('alarm', 'Lost target TT ' + tt.num); }
         }
       }
       // auto acquisition zones
@@ -255,7 +259,7 @@
           if (!r) { r = { sid: sh.id, t: -1e9, next: w.t + Math.random() * Math.min(iv, 6), act: false, lost: false }; this.ais.set(sh.id, r); }
           if (w.t >= r.next) {
             r.next = w.t + iv; r.t = w.t;
-            Object.assign(r, { x: sh.x, y: sh.y, cog: R.brg(sh.gx || 0, sh.gy || 0), sog, hdg: Math.round(sh.hdg), rot: sh.rot || 0,
+            Object.assign(r, { x: sh.x + (sh.aisOff ? sh.aisOff[0] : 0), y: sh.y + (sh.aisOff ? sh.aisOff[1] : 0), cog: R.brg(sh.gx || 0, sh.gy || 0), sog, hdg: Math.round(sh.hdg), rot: sh.rot || 0,
               name: sh.name, mmsi: sh.mmsi, callsign: sh.callsign, type: sh.type, len: sh.len, beam: sh.beam, status: sh.status, dest: sh.dest, cls: sh.aisClass, draught: sh.draught });
             if (r.lost) { r.lost = false; this.al.set('aislost:' + sh.id, false); }
           }
@@ -279,7 +283,10 @@
     _assess() {
       const w = this.w, st = this.st, s = w.sensors();
       const ovx = s.gx, ovy = s.gy;
-      const trial = st.trial.on ? R.vel(st.trial.c, st.trial.s) : null;
+      const T = st.trial;
+      if (!T.on) { T.t0 = null; this.tp = null; } else { if (T.t0 == null) T.t0 = w.t; T.left = Math.max(0, (T.delay || 0) * 60 - (w.t - T.t0)); const k = [T.c, T.s, T.delay, Math.floor(w.t / 2)].join(); if (this.tk !== k || !this.tp) { this.tk = k; this.tp = this.trialPath(s, T); } }
+      const trial = T.on ? this.tp : null;
+      if (w.faults.gyroFail && !this.gf) { st.orient = 'HUP'; st.motion = 'RM'; w.log('fault', 'Heading lost: display changed to head-up, not stabilised'); } this.gf = w.faults.gyroFail; // 5.34.2: fall back when a sensor fails
       for (const tt of this.tts) {
         tt.rng = Math.hypot(tt.x - s.x, tt.y - s.y); tt.brg = R.brg(tt.x - s.x, tt.y - s.y);
         const c = R.cpa(tt.x - s.x, tt.y - s.y, tt.vx - ovx, tt.vy - ovy);
@@ -289,7 +296,7 @@
         tt.ready = this.ttAge(tt) >= 60 && tt.meas.length >= 10;
         tt.stable = this.ttAge(tt) >= 180;
         tt.danger = st.ttOn && tt.ready && !tt.lost && c.cpa < st.cpaLim && c.tcpa >= 0 && c.tcpa < st.tcpaLim;
-        if (trial) { const ct = R.cpa(tt.x - s.x, tt.y - s.y, tt.vx - trial[0], tt.vy - trial[1]); tt.tcpaT = ct.tcpa; tt.cpaT = ct.cpa; }
+        if (trial) [tt.cpaT, tt.tcpaT] = this.trialCpa(trial, tt.x, tt.y, tt.vx, tt.vy);
         this.al.set('cpa:tt:' + tt.num, tt.danger, 'CPA/TCPA TT ' + tt.num, 'alarm');
         tt.assoc = null;
       }
@@ -302,7 +309,7 @@
         r.cpa = c.cpa; r.tcpa = c.tcpa;
         const b = R.bcr(p.x - s.x, p.y - s.y, p.vx - ovx, p.vy - ovy, s.hdg);
         r.bcr = b ? b.bcr : null; r.bct = b ? b.bct : null;
-        if (trial) { const ct = R.cpa(p.x - s.x, p.y - s.y, p.vx - trial[0], p.vy - trial[1]); r.tcpaT = ct.tcpa; r.cpaT = ct.cpa; }
+        if (trial) [r.cpaT, r.tcpaT] = this.trialCpa(trial, p.x, p.y, p.vx, p.vy);
         r.hidden = st.aisFilter > 0 && r.rng > st.aisFilter;
         r.danger = st.aisOn && !r.lost && c.cpa < st.cpaLim && c.tcpa >= 0 && c.tcpa < st.tcpaLim;
         if (st.aisAutoAct && (r.danger || r.rng < st.aisActRange)) r.act = true;
@@ -323,6 +330,10 @@
           if (best) { tt.assoc = best.sid; best.tt = tt.num; }
         }
       }
+      const live = this.tts.filter((t) => !t.lost).length, nact = [...this.ais.values()].filter((r) => r.act && !r.lost).length;
+      this.al.set('ttfull', live >= 38, live >= 40 ? 'TT CAPACITY REACHED (40)' : 'TT CAPACITY 95 %', 'caution');
+      this.al.set('aisfull', nact >= 38, 'AIS ACTIVATED CAPACITY 95 %', 'caution');
+      const ref = st.refTT && this.tts.find((t) => t.num === st.refTT && !t.lost); if (st.refTT && !ref) { st.refTT = null; if (st.stab === 'REF') st.stab = 'SEA'; } this.ref = ref && ref.ready ? [ref.vx, ref.vy] : null;
       // sensor alarms
       this.al.set('gyro', w.faults.gyroFail, 'GYRO: HEADING DATA FAILED', 'alarm');
       this.al.set('gps', w.faults.gpsFail, 'EPFS: POSITION LOST — DR', 'warning');
@@ -335,6 +346,21 @@
       this.al.set('offc', this._offT > 300, 'OFF HEADING (AUTOPILOT)', 'warning');
     }
 
+    /* own ship's path for the trial: delay, then turn and change speed as this ship really does */
+    trialPath(s, T) {
+      const o = this.w.own, [wx, wy] = R.vel(s.hdg, s.stw), cx = s.gx - wx, cy = s.gy - wy, P = [[0, s.x, s.y]]; let x = s.x, y = s.y, h = s.hdg, v = s.stw, r = 0, t = 0;
+      const dt = 5, done = () => t >= T.left && Math.abs(R.w180(T.c - h)) < 0.5 && Math.abs(r) < 0.02 && Math.abs(T.s - v) < 0.15;
+      while (t < 2400 && !(t > 0 && done())) {
+        if (t >= T.left) { const e = R.w180(T.c - h), f = R.clamp(v / 12, 0.3, 1.35), rud = R.clamp(1.5 * e - 25 * r, -20, 20); r += ((o.K * rud * f - r) * dt) / (o.T + dt); h += r * dt; v += ((T.s - v) * dt) / 240; }
+        const [a, b] = R.vel(h, v); x += ((a + cx) * dt) / 3600; y += ((b + cy) * dt) / 3600; t += dt; P.push([t, x, y]);
+      }
+      const [a, b] = R.vel(T.c, T.s); return { P, x, y, t, vx: a + cx, vy: b + cy };
+    }
+    trialCpa(Q, x, y, vx, vy) {
+      let m = 1e9, tm = 0; for (const [t, ox, oy] of Q.P) { const d = Math.hypot(x + (vx * t) / 3600 - ox, y + (vy * t) / 3600 - oy); if (d < m) { m = d; tm = t / 60; } }
+      const c = R.cpa(x + (vx * Q.t) / 3600 - Q.x, y + (vy * Q.t) / 3600 - Q.y, vx - Q.vx, vy - Q.vy); if (c.tcpa > 0 && c.cpa < m) { m = c.cpa; tm = Q.t / 60 + c.tcpa; }
+      return [m, tm];
+    }
     /* Target picked on screen: TT number or AIS id near a world point. */
     pick(x, y, tolNM) {
       let best = null, bd = tolNM;

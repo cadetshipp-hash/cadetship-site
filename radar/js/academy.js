@@ -33,16 +33,16 @@
         { d: 'Finish on <b>6 NM</b> — a good scale for collision avoidance in open water.', chk: (a) => R.RANGES[a.st.rangeIdx] === 6 },
       ] },
     { id: 'gain', n: '3. Gain, pulse and echo enhance', sum: 'Setting gain correctly so small targets are not lost.',
-      scn: () => base({ title: 'Academy: gain', ships: [ship(20, 5.2, 90, 5, { name: 'YACHT', type: 'Sailing', ais: false }), ship(110, 6.5, 300, 4, { name: 'DINGHY', type: 'Pleasure craft', ais: false }), ship(250, 9, 60, 12, { name: 'CARGO' })] }),
+      scn: () => base({ title: 'Academy: gain', ships: [ship(20, 5.2, 90, 5, { name: 'YACHT', type: 'Sailing', ais: false }), ship(110, 3.4, 300, 4, { name: 'DINGHY', type: 'Pleasure craft', ais: false }), ship(250, 9, 60, 12, { name: 'CARGO' })] }),
       st: { tx: true, rangeIdx: 7, gain: 40 },
       steps: [
-        { d: 'GAIN is set far too low: the big ship shows, but a yacht and a small motor boat at 5–7 NM are invisible. Drag the <b>GAIN</b> bar to the right until a light speckle of noise appears in the background…', hl: '[data-bar="gain"]', chk: (a) => a.st.gain >= 82 },
+        { d: 'GAIN is set far too low: the big ship shows, but a yacht and a small motor boat within 6 NM are invisible. Drag the <b>GAIN</b> bar to the right until a light speckle of noise appears in the background…', hl: '[data-bar="gain"]', chk: (a) => a.st.gain >= 82 },
         { d: '…then back it off slightly until the speckle is just barely visible (about 70–80). Now the small craft show. Re-check gain every time you change range.', hl: '[data-bar="gain"]', chk: (a) => a.st.gain >= 66 && a.st.gain <= 81 },
         { d: 'Switch <b>ENH</b> on: echoes are stretched so weak ones are easier to see — but they also merge. Then switch it off.', hl: '[data-a="enh"]', chk: (a) => a.flags.enh && !a.st.enh },
         { d: 'Change <b>Pulse</b> to LP (long — more energy for distant targets) and then back to AUTO.', hl: '[data-a="pulse"]', chk: (a) => a.flags.pulse && a.st.pulse === 'AUTO' },
       ] },
     { id: 'sea', n: '4. Sea clutter (SEA / STC)', sum: 'Removing wave echoes without removing small boats.',
-      scn: () => base({ title: 'Academy: sea clutter', env: { seaState: 5, windDir: 0, windSpd: 30 }, buoys: [{ x: 0.5, y: 0.9, name: 'BUOY', type: 'card' }], ships: [ship(330, 1.4, 90, 3, { name: 'SKIFF', type: 'Pleasure craft', ais: false })] }),
+      scn: () => base({ title: 'Academy: sea clutter', env: { seaState: 5, windDir: 0, windSpd: 30 }, buoys: [{ x: 0.5, y: 0.9, name: 'BUOY', type: 'card' }], ships: [ship(330, 1.4, 90, 3, { name: 'SKIFF', type: 'Pleasure craft', rcs: 30, h: 4, ais: false })] }),
       st: { tx: true, rangeIdx: 5, autoSea: false, sea: 0, gain: 74 },
       steps: [
         { d: 'Force 7 from the north: the bright patch around the centre (stronger on the windward side) is <b>sea clutter</b>. A buoy and a skiff are hidden in it. Drag the <b>SEA</b> bar up slowly until the clutter breaks into scattered speckles — keep a little clutter showing.', hl: '[data-bar="sea"]', chk: (a) => !a.st.autoSea && a.st.sea >= 35 && a.st.sea <= 78 },
@@ -174,6 +174,15 @@
         { d: 'Give <b>MIDSHIPS</b>: the ship keeps turning for a while. Meet her with a little starboard helm, then midships when the swing stops.', chk: (a) => a.w.own.mode === 'HAND' && Math.abs(a.w.own.rudder) < 2 && Math.abs(a.w.own.rot * 60) < 3 },
         { d: 'Ring <b>SLOW AHEAD</b> on the telegraph. The engine answers (●) after a moment; the speed falls only slowly.', hl: '#lev', chk: (a) => a.w.own.teleAck === 6 },
         { d: 'Try <b>NFU</b>: hold STBD for a few seconds — the rudder moves while held and stays when released. Then return to <b>AUTO</b>.', chk: (a) => a.flags.mode && a.w.own.mode === 'AUTO' && a.flags.nfu },
+      ] },
+    { id: 'false', n: '19. False echoes and blind sectors', sum: 'Side lobes, multiple echoes, the funnel shadow, and how to tell.',
+      scn: () => base({ title: 'Academy: false echoes', own: { x: 0, y: 0, hdg: 0, spd: 12, mode: 'AUTO', blind: [[180, 24, 0.03]] }, ships: [ship(90, 0.75, 0, 12, { name: 'BIG SHIP', type: 'Container', len: 330, beam: 48, rcs: 90000 }), ship(181, 2.3, 0, 13, { name: 'ASTERN', type: 'Cargo', ais: false })] }),
+      st: { tx: true, rangeIdx: 5, autoSea: false, sea: 0, gain: 78, trails: 'OFF' },
+      steps: [
+        { d: 'A big ship is close on your starboard beam. Short arcs at the same range on either side of her are <b>side-lobe echoes</b>. The weaker echoes behind her at two and three times her range are <b>multiple echoes</b>: the pulse is bouncing between the two hulls. The echo right astern, at her range, is her reflection in your funnel. Raise <b>SEA</b> to about 60: the false echoes fade, she does not.', hl: '[data-bar="sea"]', chk: (a) => !a.st.autoSea && a.st.sea >= 45 },
+        { d: 'Set SEA back below 15. Now acquire the <b>real</b> ship: the nearest and strongest echo on that bearing. (Click her symbol twice if it is an AIS triangle.)', chk: (a) => a.st.sea <= 15 && live(a).some((t) => (a.w.ship(t.oid) || {}).name === 'BIG SHIP') },
+        { d: 'Your funnel blocks the beam for 12° either side of right astern. A ship is overtaking you right astern and does not show. Alter course <b>20° or more to port</b>, away from the big ship, and look again: she appears. Do this now and then at sea.', hl: '[data-a="crs"]', chk: (a) => R.w180(a.w.own.hdg) <= -14 },
+        { d: 'Acquire the ship that was hidden astern.', chk: (a) => live(a).some((t) => (a.w.ship(t.oid) || {}).name === 'ASTERN') },
       ] },
   ];
   R.lessonById = (id) => R.LESSONS.find((l) => l.id === id);

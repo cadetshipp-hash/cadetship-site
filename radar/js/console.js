@@ -33,13 +33,14 @@
     add('tr', `<button class="disp" data-a="brill">${I.sun}DISP Brightness ${v('brill')}</button>
       <div class="tx"><div class="tune" data-a="auto-tune"><span>Tune</span><b data-v="tuneState"></b><div class="bar tunebar" data-bar="tune"><div class="track"><i></i><em data-v="bar-tune"></em></div></div></div>
       <div class="r">${b('tx', v('txBtn'))}${b('pulse', v('pulse'))}</div><div class="r">${b('ir', 'IR ' + v('ir'))}<button class="blk" data-a="band">${v('band')}</button></div></div>`);
-    add('tool', `${b('map', 'Map<br>' + v('map'))}${b('hloff', 'HL<br>Off')}${b('az0', 'AZ 1')}${b('az1', 'AZ 2')}${b('shot', I.cam, 'title="Save a picture of the radar screen"')}${b('erase', I.era, 'title="Clear all marks"')}${b('mark', I.pen, 'title="Event mark"')}${b('acqmode', I.cur + '<small>ACQ</small>', 'title="Cursor: click an echo to acquire it"')}${b('labels', 'Data<br>' + v('labels'))}${b('menu', '<u>Menu</u>', 'class="rnd"')}`);
+    add('tool', `${b('map', 'Map <br>' + v('map'))}${b('hloff', 'HL <br>Off')}${b('az0', 'AZ 1')}${b('az1', 'AZ 2')}${b('shot', I.cam, 'title="Save a picture of the radar screen"')}${b('erase', I.era, 'title="Clear all marks"')}${b('mark', I.pen, 'title="Event mark"')}${b('acqmode', I.cur + '<small>ACQ</small>', 'title="Cursor: click an echo to acquire it"')}${b('labels', 'Data <br>' + v('labels'))}${b('menu', '<u>Menu</u>', 'class="rnd"')}`);
     add('bl', `<div class="r"><span class="tag">PROC</span></div><div class="r">${b('enh', v('proc'))}</div>${slider('gain', 'Gain')}${slider('sea', 'Sea', 1)}${slider('rain', 'Rain', 1)}`);
     add('br', `<div class="cu" data-h="cursor"><div>${v('cBrg')}</div><div>${v('cRng')}</div><div>${v('cLat')}</div><div>${v('cLon')}</div><div>TTG ${v('cTtg')}</div></div>
       <div class="r">${b('trial', 'Trial')}${b('pi', 'PI')}</div>
       <div class="grid"><button class="plus" data-a="offset" title="Floating EBL2 / VRM2 origin">${I.plus}</button><span class="l">EBL</span><div class="mk o" data-a="ebl0">${v('ebl0')}</div><div class="mk" data-a="ebl1">${v('ebl1')}</div><button class="un" data-a="eblrel">${v('eblU')}</button>
       <span></span><span class="l">VRM</span><div class="mk o" data-a="vrm0">${v('vrm0')}</div><div class="mk" data-a="vrm1">${v('vrm1')}</div><span class="un">NM</span></div>`);
 
+    wrap.append(R.el('div', { class: 'pk', html: `<button class="a" data-a="rng-">In</button><button class="b" data-a="rng+">Out</button><div class="c">${v('range')} NM<br>${v('orient')} ${v('motion')}</div><button class="d" data-a="fullscreen" title="Full screen">${I.full}</button>` }));
     $('#side').innerHTML = `
       <div class="top">
         <div class="lc">
@@ -68,7 +69,8 @@
         </div>
       </div>
       <div class="low">
-        <div class="tb2 bar2" data-tabs="low"><button data-tab="ppi2" class="on">2nd PPI</button><button data-tab="con">Steering</button><button data-tab="unit">Control unit</button><button data-tab="task">Exercise</button></div>
+        <div class="tb2 bar2" data-tabs="low"><button data-tab="ctl" class="po">Radar</button><button data-tab="data" class="po">Data</button><button data-tab="ppi2" class="on np">2nd PPI</button><button data-tab="con">Steering</button><button data-tab="unit" class="np">Control unit</button><button data-tab="task">Exercise</button><button data-tab="assess">Assess</button></div>
+        <div class="lp ctl" data-pane="ctl" hidden></div><div class="lp dat" data-pane="data" hidden></div><div class="lp task" data-pane="assess" id="assess" hidden></div>
         <div class="lp" data-pane="ppi2"><div id="ppi2"></div><div class="ov tl"><div class="r"><div class="rng">${v('range2')}<small> NM</small></div>${dd('orient2', 'orient2')}</div><div class="io">${b('r2-', 'In')}${b('r2+', 'Out')}</div></div></div>
         <div class="lp con" data-pane="con" hidden>
           <div class="tel"><h5>Engine telegraph</h5><div class="lev" id="lev"><div class="nt">${TELE()}</div><div class="slot"><div class="hand"></div><div class="ans"></div></div></div><div class="rp"><b data-v="rpm"></b> rpm</div><small data-v="teleState"></small></div>
@@ -101,6 +103,7 @@
     const btn = $(`[data-tabs] [data-tab="${t}"]`); if (!btn) return;
     $$('[data-tab]', btn.parentNode).forEach((x) => { const on = x === btn; x.classList.toggle('on', on); const p = $(`#side [data-pane="${x.dataset.tab}"]`); if (p) p.hidden = !on; });
     if (t === 'ppi2' && this.app.ppi2) this.app.ppi2.resize();
+    if (t === 'assess' && this.app.exam && !this.app.exam.q) this.app.exam.draw();
     this._cs = null;
   };
   /* bring a control into view if it sits on a hidden tab */
@@ -147,7 +150,7 @@
     if (!force && now - (this._lr || 0) < 150) return; this._lr = now;
     const st = this.st, w = this.w, s = w.sensors(), o = w.own, trk = this.trk, S = (k, x, c) => this.set(k, x, c), rg = (i) => { const q = R.RANGES[i]; return q; }, rp = R.radarParams(st, w), OR = { NUP: 'N UP', HUP: 'H UP', CUP: 'C UP' };
     S('range', rg(st.rangeIdx)); S('motion', st.motion); S('orient', OR[st.orient]); S('stab', st.stab); S('ringsBtn', st.rings ? 'Rings ' + R.RINGS[st.rangeIdx] + ' NM' : 'Rings Off'); this.on('rings', st.rings);
-    S('band', st.band + '-BAND'); S('pulse', { SP: 'SP', MP: 'MP', LP: 'LP' }[rp.pulse] + (st.pulse === 'AUTO' ? ' A' : '')); S('ir', st.ir ? 'On' : 'Off'); S('map', st.map ? 'On' : 'Off'); this.on('map', st.map); S('labels', st.showLabels ? 'On' : 'Off'); this.on('labels', st.showLabels); S('proc', st.enh ? 'Enhance' : 'Standard'); this.on('enh', st.enh);
+    S('band', st.band + '-BAND'); S('pulse', { SP: 'SP', MP: 'MP', LP: 'LP' }[rp.pulse] + (st.pulse === 'AUTO' ? ' A' : '')); S('ir', st.ir ? 'On' : 'Off'); S('map', st.map ? 'On' : 'Off'); this.on('map', st.map); S('labels', st.showLabels ? 'On' : 'Off'); this.on('labels', st.showLabels); S('proc', st.enh ? 'Enhance' : st.avg ? 'Correlate' : 'Standard'); this.on('enh', st.enh || st.avg);
     S('brill', st.brill < 1 ? Math.round(st.brill * 100) : ''); S('txBtn', st.tx ? 'Transmit' : 'Standby'); this.on('tx', st.tx && st.warm > 0, 'act');
     const tq = st.tuneAuto ? 1 : Math.exp(-(((st.tune - 60) / 22) ** 2)); S('tuneState', st.warm > 0 ? 'Preheat' : tq > 0.85 ? 'Tuning OK' : 'Tuning NG', tq > 0.85 ? '' : 'warnc'); $('.tunebar').hidden = st.tuneAuto;
     for (const [k, val, au] of [['gain', st.gain], ['sea', rp.sea, st.autoSea], ['rain', rp.rain, st.autoRain], ['tune', st.tune]]) { $(`.bar[data-bar="${k}"] i`).style.width = val + '%'; S('bar-' + k, Math.round(val)); S('mode-' + k, au ? 'AUTO' : 'MAN'); if (au !== undefined) this.on('auto-' + k, au); }
@@ -225,6 +228,8 @@
     if (F) F[a] = true;
     switch (a) {
       case 'trails': st.trails = { T: 'R', R: 'OFF', OFF: 'T' }[st.trails]; this.ppi.fresh = true; break;
+      case 'enh': if (st.enh) { st.enh = false; st.avg = true; this.toast('Correlation: only echoes seen on the last scan too are shown'); } else if (st.avg) st.avg = false; else st.enh = true; break;
+      case 'stab': st.stab = st.stab === 'GND' ? 'SEA' : st.stab === 'SEA' && st.refTT ? 'REF' : 'GND'; break;
       case 'trailMin': if (st.trails === 'OFF') st.trails = 'T'; st.trailMin = [1, 3, 6, 12, 30][([1, 3, 6, 12, 30].indexOf(st.trailMin) + 1) % 5]; this.ppi.fresh = true; break;
       case 'trailClr': this.ppi.clearTrails(); break;
       case 'labels': st.showLabels = !st.showLabels; break;
@@ -232,7 +237,8 @@
       case 'acqmode': st.pending = null; st.active = null; this.toast('Click an echo to acquire it, or a symbol to read its data'); break;
       case 'eblrel': { const h = w.sensors().hdg; for (const e of st.ebl) { e.brg = +R.w360(e.brg + (e.rel ? h : -h)).toFixed(1); e.rel = !e.rel; } break; }
       case 'sound': st.sound = !st.sound; R.audio.on = st.sound; this.toast('Buzzer ' + (st.sound ? 'on' : 'off')); break;
-      case 'radartab': this.showTab('ppi2'); break;
+      case 'radartab': this.showTab(this.isPhone ? 'ctl' : 'ppi2'); break;
+      case 'assess': this.closeModal(); this.app.exam.draw(); this.showTab('assess'); break;
       case 'contab': this.showTab('con'); break;
       case 'teleup': return this.action('tele', Math.min(R.TELE.length - 1, w.own.tele + 1));
       case 'teledn': return this.action('tele', Math.max(0, w.own.tele - 1));
@@ -249,7 +255,8 @@
   };
   U.sysMenu = function () {
     this.modal('Training', `<div class="cards">
-      <div class="card"><b>Radar Academy</b><p>18 hands-on lessons, from switching on to sensor failures. Start here if the radar is new to you.</p>${b('academy', 'Open lessons', 'class="on"')}</div>
+      <div class="card"><b>Radar Academy</b><p>${R.TUTORIALS.length} tutorials to watch and ${R.LESSONS.length} hands-on lessons. Start here if the radar is new to you.</p>${b('academy', 'Open lessons', 'class="on"')}</div>
+      <div class="card"><b>Assessment</b><p>Endless questions and situations, kept as a record against the STCW radar and ARPA competence.</p>${b('assess', 'Assess me', 'class="on"')}</div>
       <div class="card"><b>Exercises</b><p>Head-on, crossing, overtaking, fog, traffic lanes, pilotage and search and rescue, each scored.</p>${b('exercises', 'Open library')}</div>
       <div class="card"><b>Daily challenge</b><p>The same new situation for everyone today.</p>${b('daily', "Take today's")}</div>
       <div class="card"><b>Generator</b><p>Build a random passage with land, buoys, racons and traffic.</p>${b('generator', 'Build one')}</div>

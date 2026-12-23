@@ -30,112 +30,85 @@
 
   class Assess {
     constructor(w, trk) { this.w = w; this.trk = trk; this.reset(); }
-    reset() { this.samples = []; this.acq = new Set(); this.minLand = Infinity; this.maxXtd = 0; this.lastT = -1; this.sartOk = false; this.seen = new Set(); this.trialUsed = false; this.ttCount = 0; }
+    reset() { this.samples = []; this.acq = {}; this.minLand = Infinity; this.maxXtd = 0; this.lastT = -1; this.sartOk = false; this.vis = {}; this.trialUsed = false; this.used = {}; }
     tick(st) {
-      const w = this.w; if (w.t - this.lastT < 1) return;
-      this.lastT = w.t;
-      const o = w.own;
-      const ships = {};
+      const w = this.w; if (w.t - this.lastT < 1) return; this.lastT = w.t;
+      const o = w.own, ships = {}, rp = st && R.radarParams(st, w);
       for (const s of w.ships) {
         ships[s.id] = { x: s.x, y: s.y, hdg: s.hdg, spd: s.spd };
-        if (Math.hypot(s.x - o.x, s.y - o.y) < 8) this.seen.add(s.id);
+        // a ship counts as findable once she would have shown steadily for two minutes
+        if (rp && Math.hypot(s.x - o.x, s.y - o.y) < 8 && R.detect(w, Object.assign(Object.create(st), { tx: true, warm: 0 }), rp, s).pd > 0.8) this.vis[s.id] = (this.vis[s.id] || 0) + 1;
       }
-      this.samples.push({ t: w.t, x: o.x, y: o.y, hdg: o.hdg, stw: o.stw, ships });
-      if (this.samples.length > 7200) this.samples.shift();
-      for (const tt of this.trk.tts) if (tt.oid) this.acq.add(tt.oid);
-      for (const [id, r] of this.trk.ais) if (r.act && this.trk.sel.includes('ais:' + id)) this.acq.add(id);
-      this.ttCount = Math.max(this.ttCount, this.trk.tts.length);
+      this.samples.push({ t: w.t, x: o.x, y: o.y, hdg: o.hdg, stw: o.stw, ships }); if (this.samples.length > 7200) this.samples.shift();
+      for (const tt of this.trk.tts) if (tt.oid && this.acq[tt.oid] == null) this.acq[tt.oid] = w.t;
+      for (const [id, r] of this.trk.ais) if (r.act && this.trk.sel.includes('ais:' + id) && this.acq[id] == null) this.acq[id] = w.t;
       if (w.land.length) this.minLand = Math.min(this.minLand, R.landDist(w, o.x, o.y));
       const x = R.routeXtd(w, o.x, o.y); if (x) this.maxXtd = Math.max(this.maxXtd, Math.abs(x.xtd));
       for (const s of w.sart) if (Math.hypot(s.x - o.x, s.y - o.y) < 0.2 && Math.abs(o.stw) < 1) this.sartOk = true;
-      if (st && st.trial.on) this.trialUsed = true;
+      if (st) { if (st.trial.on) this.trialUsed = true; if (st.vecMode === 'R') this.used.rel = 1; if (st.stab === 'SEA') this.used.sea = 1; if (st.pi.some((p) => p.on)) this.used.pi = 1; }
+    }
+
+    /* what happened between own ship and one other */
+    encounter(s, req) {
+      const S = this.samples, me = (p) => ({ x: p.x, y: p.y, hdg: p.hdg, spd: p.stw, status: 'Under way using engine' }), her = (p) => Object.assign({ status: s.status }, p.ships[s.id]);
+      let i0 = -1, v = null;
+      for (let i = 2; i < S.length; i += 2) { if (!S[i].ships[s.id]) continue; v = R.CR.see(me(S[i]), her(S[i])); if (v.rng < 10 && v.cpa < req && v.tcpa > 0.5 && v.tcpa < 25) { i0 = i; break; } }
+      if (i0 < 0) return null;
+      const p0 = S[i0], c = R.CR.classify(me(p0), her(p0), R.CR.fog(this.w)), e = { s, c, t0: p0.t, v0: v, i0 };
+      let min = 1e9, im = i0; for (let i = i0; i < S.length; i++) { const q = S[i].ships[s.id]; if (!q) break; const d = Math.hypot(q.x - S[i].x, q.y - S[i].y); if (d < min) { min = d; im = i; } }
+      e.min = min; e.past = im < S.length - 2;
+      for (let i = i0; i <= im; i++) {
+        const q = S[i], d = R.w180(q.hdg - p0.hdg);
+        if (e.tHer == null && Math.abs(R.w180(q.ships[s.id].hdg - p0.ships[s.id].hdg)) > 10) e.tHer = q.t;
+        if (e.act == null && (Math.abs(d) >= 8 || q.stw < p0.stw * 0.8)) { const u = R.CR.see(me(q), her(q)); e.act = { i, t: q.t, d: Math.abs(d) >= 8 ? Math.sign(d) : 0, rng: u.rng, tcpa: u.tcpa, rel: u.rel }; }
+        if (e.act && q.t - e.act.t < 420) { if (e.act.d && d * e.act.d > (e.turn || 0)) e.turn = d * e.act.d; if (q.stw < p0.stw * 0.8) e.slow = true; }
+        if (i > i0) { const a = R.CR.see(her(S[i - 1]), me(S[i - 1])), b = R.CR.see(her(q), me(q)); if (Math.sign(a.rel) !== Math.sign(b.rel) && Math.abs(b.rel) < 60 && b.rng < 3) e.ahead = b.rng; }
+      }
+      return e;
     }
 
     result() {
-      const w = this.w, g = w.scn.grade || {}, items = [];
-      let score = 100;
-      const add = (ok, text, pts) => { items.push({ ok, text, pts: ok ? 0 : -pts }); if (!ok) score -= pts; };
-      const S = this.samples;
-      const dur = S.length ? S[S.length - 1].t - S[0].t : 0;
-      if (dur < 120) items.push({ ok: null, text: 'Run the exercise for at least a few minutes before judging the result (' + Math.round(dur) + ' s so far).', pts: 0 });
+      const w = this.w, g = w.scn.grade || {}, items = [], S = this.samples, dur = S.length ? S[S.length - 1].t - S[0].t : 0, req = g.minCpa || 0.5, done = {};
+      let score = 100, cap = 100; // a breach of a steering rule, or a very close pass, cannot be a pass
+      const add = (ok, text, pts, stcw, key) => { if (key) { if (done[key + ok]) return; done[key + ok] = 1; } items.push({ ok, text, pts: ok ? 0 : -pts, stcw }); if (ok === false) { score -= pts; if (/^(13|14|15a?|17[bc]|18|19)/.test(key || '')) cap = Math.min(cap, 60); } };
+      const note = (text, stcw) => items.push({ ok: null, text, pts: 0, stcw });
+      if (dur < 120) note('Run the exercise for longer before judging the result (' + Math.round(dur) + ' s so far).');
+      if (w.stats.collisions.length) add(false, 'Collision with ' + w.stats.collisions.map((c) => c.name).join(', '), 100, 'rules');
+      if (w.stats.aground) add(false, 'Own ship ran aground', 60, 'meas');
 
-      if (w.stats.collisions.length) add(false, 'Collision with ' + w.stats.collisions.map((c) => c.name).join(', '), 100);
-      if (w.stats.aground) add(false, 'Own ship ran aground', 60);
-      const minCpa = g.minCpa;
-      if (minCpa) {
-        for (const s of w.ships) {
-          const d = w.stats.minRange[s.id];
-          if (d == null) continue;
-          const ok = d >= minCpa * 0.95;
-          add(ok, 'Closest approach to ' + s.name + ': ' + d.toFixed(2) + ' NM (required ' + minCpa.toFixed(1) + ' NM)', ok ? 0 : Math.round(20 * R.clamp((minCpa - d) / minCpa, 0.2, 1)));
-        }
-      }
-      const seen = [...this.seen].map((id) => w.ship(id)).filter(Boolean);
-      if (seen.length) {
-        const miss = seen.filter((s) => !this.acq.has(s.id));
-        add(!miss.length, miss.length ? 'Not acquired or examined: ' + miss.map((s) => s.name).join(', ') : 'Every vessel within 8 NM was acquired or examined', 10);
-      }
-      if (g.land) add(this.minLand >= g.land, 'Closest approach to land: ' + (isFinite(this.minLand) ? this.minLand.toFixed(2) + ' NM' : '—') + ' (required ' + g.land + ' NM)', 15);
-      if (g.route) add(this.maxXtd <= g.route, 'Largest cross-track distance: ' + this.maxXtd.toFixed(2) + ' NM (limit ' + g.route + ' NM)', 10);
-      if (g.sartStop) add(this.sartOk, this.sartOk ? 'Stopped within 0.2 NM of the SART' : 'Did not stop within 0.2 NM of the SART', 40);
+      const found = w.ships.filter((s) => this.vis[s.id] > 120), miss = found.filter((s) => this.acq[s.id] == null);
+      if (found.length) add(!miss.length, miss.length ? 'Not acquired or examined: ' + miss.map((s) => s.name).join(', ') + ' (Rule 7(b): systematic observation of detected objects)' : 'Every vessel that showed clearly within 8 NM was acquired or examined (Rule 7(b))', Math.min(15, 5 * miss.length), 'acq');
 
-      const e = g.expect;
-      if (e && S.length > 30) {
-        const c0 = S[0].hdg;
-        const tgt = e.ship ? w.ships.find((s) => s.name === e.ship) : null;
-        const tMin = tgt ? w.stats.minRangeT[tgt.id] : Infinity;
-        let alt = null;
-        for (const p of S) { if (p.t > tMin) break; if (Math.abs(R.w180(p.hdg - c0)) >= 10) { alt = p; break; } }
-        const altRange = alt && tgt && alt.ships[tgt.id] ? Math.hypot(alt.ships[tgt.id].x - alt.x, alt.ships[tgt.id].y - alt.y) : null;
-        if (e.turn === 'stbd') {
-          if (!alt) add(false, 'Rule ' + e.rule + ': no substantial alteration of course before CPA', 25);
-          else {
-            const stbd = R.w180(alt.hdg - c0) > 0;
-            add(stbd, 'Rule ' + e.rule + ': first alteration was to ' + (stbd ? 'STARBOARD' : 'PORT') + (stbd ? '' : ' — should be to starboard'), 25);
-            if (altRange != null) add(altRange >= 3, 'Action taken at ' + altRange.toFixed(1) + ' NM' + (altRange >= 3 ? ' — early and substantial (Rule 8/16)' : ' — late; act earlier (Rule 16)'), 10);
-          }
-        }
-        if (e.notPort && tgt) {
-          if (alt) {
-            const rel = R.w180(R.brg(alt.ships[tgt.id].x - alt.x, alt.ships[tgt.id].y - alt.y) - alt.hdg);
-            const port = R.w180(alt.hdg - c0) < 0;
-            add(!(port && rel < 0), 'Rule 17(c): ' + (port && rel < 0 ? 'altered to port for a vessel on the port side' : 'did not alter to port for the vessel on the port side'), 20);
-            add(!altRange || altRange < 4, 'Rule 17(a): kept course and speed while the give-way vessel could still act' + (altRange >= 4 ? ' — you acted very early (at ' + altRange.toFixed(1) + ' NM); 17(a)(ii) allows it only once it is apparent she is not acting' : ''), 5);
-          } else items.push({ ok: true, text: 'Rule 17: stood on (no alteration) — check the CPA result above', pts: 0 });
-        }
-        if (e.noAhead && tgt) {
-          let crossed = false;
-          for (let i = 1; i < S.length; i++) {
-            const a = S[i - 1].ships[tgt.id], b = S[i].ships[tgt.id]; if (!a || !b) continue;
-            const ra = R.w180(R.brg(S[i - 1].x - a.x, S[i - 1].y - a.y) - a.hdg), rb = R.w180(R.brg(S[i].x - b.x, S[i].y - b.y) - b.hdg);
-            if (Math.sign(ra) !== Math.sign(rb) && Math.abs(rb) < 90 && Math.hypot(S[i].x - b.x, S[i].y - b.y) < 4) { crossed = true; break; }
-          }
-          add(!crossed, 'Rule 15: ' + (crossed ? 'own ship crossed ahead of the stand-on vessel' : 'did not cross ahead of the stand-on vessel'), 15);
-        }
-        if (e.noPortForward) {
-          let viol = null;
-          for (let i = 60; i < S.length && !viol; i += 10) {
-            const d = R.w180(S[i].hdg - S[i - 60].hdg);
-            if (d > -10) continue;
-            for (const id in S[i].ships) {
-              const q = S[i].ships[id], rng = Math.hypot(q.x - S[i].x, q.y - S[i].y);
-              const rel = R.w180(R.brg(q.x - S[i].x, q.y - S[i].y) - S[i].hdg);
-              const sameWay = Math.abs(R.w180(q.hdg - S[i].hdg)) < 22.5 && Math.abs(rel) < 90 && q.spd < S[i].stw;
-              if (rng < 6 && Math.abs(rel) < 90 && !sameWay) { viol = (w.ship(id) || {}).name || 'a target'; break; }
-            }
-          }
-          add(!viol, 'Rule 19(d)(i): ' + (viol ? 'altered to port with ' + viol + ' forward of the beam' : 'no alteration to port for a vessel forward of the beam'), 20);
-        }
-        if (e.heading != null) {
-          let n = 0, ok = 0;
-          for (const p of S) { if (Math.abs(p.x - p.y) / Math.SQRT2 < 3.6) { n++; if (Math.abs(R.w180(p.hdg - e.heading)) <= 15) ok++; } }
-          if (n > 20) add(ok / n >= 0.8, 'Rule 10(c): heading within 15° of ' + e.heading + '° for ' + Math.round((100 * ok) / n) + '% of the crossing', 20);
-        }
+      const enc = w.ships.map((s) => this.encounter(s, req)).filter(Boolean).sort((a, b) => a.t0 - b.t0); this.enc = enc;
+      for (const e of enc) {
+        const n = e.s.name, k = e.c.k, a = e.act, tr = Math.round(e.turn || 0), side = a && (a.d > 0 ? 'to starboard' : a.d < 0 ? 'to port' : 'by speed'), her = e.tHer != null && (!a || e.tHer < a.t);
+        note(n + ': ' + e.c.name + ' (Rule ' + e.c.rule + '), found with ' + e.v0.tcpa.toFixed(0) + ' min to go', 'rules');
+        const late = () => { if (a) add(a.tcpa >= 6 || a.rng >= 4, 'Acted for ' + n + ' at ' + a.rng.toFixed(1) + ' NM, ' + a.tcpa.toFixed(0) + ' min before CPA' + (a.tcpa >= 6 || a.rng >= 4 ? '' : ': too late. Rules 8(a) and 16 ask for early action'), 10, 'crit', 'late'); };
+        const size = (min, why) => { if (a && a.d) add(tr >= min || e.slow, 'Alteration of ' + tr + '°' + (tr >= min ? ', large enough to be seen' : ' is too small. ' + why), 8, 'rules', 'size'); };
+        if (k === 'head-on') { if (!a) { if (!her) add(false, 'Rule 14: no action for ' + n + '. Each vessel alters to starboard', 25, 'rules', '14'); } else { add(a.d >= 0, 'Rule 14: altered ' + side + ' for ' + n + (a.d < 0 ? '. Each vessel alters to starboard, to pass port to port' : ''), 25, 'rules', '14'); late(); size(20, 'Rule 8(b): a succession of small alterations should be avoided'); } }
+        else if (k === 'crossing' && e.c.duty === 'give') { if (!a) add(false, 'Rules 15 and 16: no action for ' + n + ', though you were the give-way vessel', 25, 'rules', '15'); else { add(!(a.d < 0), 'Rule 15: altered ' + side + ' for ' + n + (a.d < 0 ? '. An alteration to port for a vessel on your starboard side leads ahead of her' : ''), 20, 'rules', '15'); add(!e.ahead, 'Rule 15: ' + (e.ahead ? 'crossed ahead of ' + n + ' at ' + e.ahead.toFixed(1) + ' NM' : 'did not cross ahead of ' + n), 15, 'rules', '15a'); late(); size(20, 'Rule 8(b): make it readily apparent on radar'); } }
+        else if (e.c.duty === 'stand') {
+          if (a) { if (!her) add(a.tcpa <= 8, 'Rule 17(a): ' + (a.tcpa <= 8 ? 'kept course and speed until it was plain that ' + n + ' was not acting' : 'altered ' + a.tcpa.toFixed(0) + ' min before CPA. Keep course and speed until it is apparent she is not acting'), 10, 'rules', '17a'); if (k === 'crossing') add(!(a.d < 0 && a.rel < 0), 'Rule 17(c): ' + (a.d < 0 && a.rel < 0 ? 'altered to port for a vessel on your own port side' : 'no alteration to port for the vessel on your port side'), 20, 'rules', '17c'); }
+          else if (!her && e.min < req) add(false, 'Rule 17(b): ' + n + ' did not act and neither did you. When she alone cannot avoid collision, you must act', 20, 'rules', '17b'); else add(true, 'Rule 17(a): kept course and speed for ' + n + (her ? ', who gave way' : ''), 0, 'rules');
+        } else if (e.c.duty === 'fog') {
+          if (!a) add(false, 'Rule 19(d): no action for ' + n + ', detected by radar alone', 20, 'rules', '19'); else {
+            if (k === 'fog-forward') add(!(a.d < 0), 'Rule 19(d)(i): altered ' + side + ' for ' + n + ' forward of the beam' + (a.d < 0 ? '. Avoid altering to port' : ''), 25, 'rules', '19i');
+            if (k === 'fog-aft') add(!(a.d && Math.sign(a.rel) === a.d), 'Rule 19(d)(ii): ' + (a.d && Math.sign(a.rel) === a.d ? 'altered towards ' : 'did not alter towards ') + n + ', abeam or abaft the beam', 25, 'rules', '19ii');
+            late(); size(30, 'In restricted visibility only radar can show it: 30° or more'); }
+        } else { if (!a) add(false, 'Rule ' + e.c.rule + ': no action for ' + n + (k === 'overtaking' ? '. The overtaking vessel keeps clear' : '. A power-driven vessel keeps clear of her'), 25, 'rules', e.c.rule); else { add(true, 'Rule ' + e.c.rule + ': kept out of the way of ' + n + ', altering ' + side, 0, 'rules'); late(); } }
+        if (e.c.duty === 'stand' && e.min < req * 0.95 && (her || k === 'overtaken') && e.min > 0.15) note(n + ' passed at ' + e.min.toFixed(2) + ' NM. She was the one to keep clear, but watch her closely', 'crit');
+        else if (e.past || e.min < req) { if (e.min < req * 0.4) cap = Math.min(cap, 50); add(e.min >= req * 0.95, 'Passed ' + n + ' at ' + e.min.toFixed(2) + ' NM (wanted ' + req.toFixed(1) + ')', Math.round(8 + 14 * R.clamp((req - e.min) / req, 0, 1)), 'meas'); } else note(n + ' is not yet past and clear (Rule 8(d))', 'crit');
       }
-      if (this.trialUsed) items.push({ ok: true, text: 'Trial manoeuvre used to check the planned action', pts: 0 });
-      score = Math.max(0, Math.round(score));
-      const verdict = score >= 85 ? 'Excellent' : score >= 70 ? 'Pass' : 'Not yet — try again';
-      return { score, verdict, items, dur, title: w.scn.title, id: w.scn.id, events: w.events.slice(-80) };
+      if (!enc.length && w.ships.length) { note('No close-quarters situation developed.'); for (const s of w.ships) { const d = w.stats.minRange[s.id]; if (d < req * 0.95) add(false, 'Closest approach to ' + s.name + ': ' + d.toFixed(2) + ' NM (wanted ' + req.toFixed(1) + ')', 15, 'meas'); } }
+      if (g.land) add(this.minLand >= g.land, 'Closest to land: ' + (isFinite(this.minLand) ? this.minLand.toFixed(2) + ' NM' : 'none near') + ' (wanted ' + g.land + ')', 15, 'pi');
+      if (g.route && w.route.length > 1) { const lim = enc.some((e) => e.act) ? Math.max(g.route, 2) : g.route; add(this.maxXtd <= lim, 'Largest cross-track distance ' + this.maxXtd.toFixed(2) + ' NM (limit ' + lim + (lim > g.route ? ', widened because you gave way' : '') + ')', 10, 'pi'); }
+      if (g.sartStop) add(this.sartOk, this.sartOk ? 'Stopped within 0.2 NM of the SART' : 'Did not stop within 0.2 NM of the SART', 40, 'false');
+      const ex = g.expect;
+      if (ex && ex.heading != null) { let n = 0, ok = 0; for (const p of S) if (Math.abs(p.x - p.y) / Math.SQRT2 < 3.6) { n++; if (Math.abs(R.w180(p.hdg - ex.heading)) <= 15) ok++; } if (n > 20) { const f = ok / n, gave = enc.some((e) => e.act); add(f >= (gave ? 0.5 : 0.8), 'Rule 10(c): on a heading within 15° of ' + ex.heading + '° for ' + Math.round(100 * f) + '% of the crossing', 20, 'rules'); } }
+      if (enc.length) note(this.trialUsed ? 'Trial manoeuvre used before acting' : 'Trial manoeuvre not used: try the turn before you make it', 'trial');
+      if (enc.length && !this.used.rel) note('Relative vectors not used: they show risk of collision most directly', 'vec');
+      if (cap < score) { score = cap; note(cap === 50 ? 'Marked down to 50: the pass was far too close' : 'Marked down to 60: a steering rule was broken'); } score = Math.max(0, Math.round(score));
+      return { score, verdict: score >= 85 ? 'Excellent' : score >= 70 ? 'Pass' : 'Not yet: try again', items, dur, title: w.scn.title, id: w.scn.id, events: w.events.slice(-80), enc: enc.length };
     }
   }
   R.Assess = Assess;

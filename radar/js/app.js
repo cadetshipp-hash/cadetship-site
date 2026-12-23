@@ -37,10 +37,10 @@
       this.ppi = new R.PPI($('#ppiHost'), this.w, this.st, this.trk);
       this.ui = new R.UI(this);
       this.ppi2 = new R.PPI($('#ppi2'), this.w, Object.assign(Object.create(this.st), { rangeIdx: 5, offX: 0, offY: 0, motion: 'RM', orient: 'NUP', rings: false, active: null }), this.trk, { small: true });
+      this.exam = new R.Exam(this); this.ui.initPhone();
       this.ui.applyPalette();
       R.audio.on = this.st.sound;
-      this.exam = /[?&]exam=1/.test(location.search);
-      if (this.exam) $$('.hide-exam').forEach((e) => (e.style.display = 'none'));
+      if (/[?&]exam=1/.test(location.search)) $$('.hide-exam').forEach((e) => (e.style.display = 'none'));
       for (const [sel, key] of R.HELP_TAGS) $$(sel).forEach((e) => e.setAttribute('data-h', key));
       const tc = this.trk.cancel.bind(this.trk); this.trk.cancel = (n) => { this.flags.cancel = true; tc(n); };
       this.w.on((type, d) => this.onWorld(type, d));
@@ -71,7 +71,7 @@
     }
 
     load(scn, opt) {
-      opt = opt || {};
+      opt = opt || {}; clearInterval(this._gl); clearTimeout(this._ff);
       if (opt.lesson) { this.keep = this.keep || this.prefs(); const d = R.defaultStation(); for (const k in d) if (k !== 'sound') this.st[k] = d[k]; for (const m of [...this.st.ebl, ...this.st.vrm]) m.on = false; }
       else if (this.keep) { Object.assign(this.st, this.keep); this.keep = null; this.ui.applyPalette(); }
       this.w.load(scn);
@@ -82,8 +82,9 @@
       for (const p of [this.ppi, this.ppi2]) { p.clearTrails(); p.tm = null; p.backfill(opt.lesson ? 0 : 12); }
       this.ui.cursor = null;
       this.flags = {}; this.debriefed = false;
-      if (opt.lesson) { this.tut = { kind: 'lesson', id: opt.lesson.id, title: opt.lesson.n, steps: opt.lesson.steps, i: 0, done: [] }; }
-      else { this.tut = { kind: 'ex', title: 'Guide: ' + (scn.title || ''), steps: R.tutorialFor(scn), i: 0, done: [], hidden: !this.st.guide }; }
+      if (opt.lesson) { this.tut = { kind: 'lesson', id: opt.lesson.id, title: opt.lesson.n, steps: opt.lesson.steps, i: 0, done: [], _ran: 0 }; }
+      else { this.tut = { kind: 'ex', title: 'Guide: ' + (scn.title || ''), steps: R.tutorialFor(scn), i: 0, done: [], hidden: opt.exam || scn.id === 'practical' || !this.st.guide }; }
+      if (!opt.exam && this.exam.mode) { this.exam.mode = null; this.exam.q = null; this.exam.pic = false; }
       this.renderTutor();
       this.post({ type: 'state', snap: this.w.snapshot(true), station: this.stationInfo() });
       if (!opt.quiet && !opt.lesson) this.ui.briefDialog();
@@ -96,7 +97,8 @@
       if (this.st.tx) this.st.warm = 0;
       this.ui.applyPalette();
       this.ui.closeModal();
-      this.ui.toast('Lesson: ' + L.n);
+      if (L.st && (L.st.offX || L.st.offY)) { this.st.offX = L.st.offX; this.st.offY = L.st.offY; }
+      this.tut._ran = null; this.renderTutor(); this.ui.toast((R.TUTORIALS.includes(L) ? 'Tutorial: ' : 'Lesson: ') + L.n);
     }
 
     onWorld(type, d) {
@@ -112,9 +114,9 @@
       const dt = Math.min(2, Math.max(0, (now - this.last) / 1000)); this.last = now;
       const w = this.w, st = this.st;
       const simDt = w.paused ? 0 : dt * w.scale;
-      w.step(simDt);
+      // sea and tracker advance together, a scan at a time, however slow the computer
+      for (let left = simDt; left > 1e-6;) { const d = Math.min(left, 2.5); w.step(d); this.trk.update(d); left -= d; } if (!simDt) this.trk.update(0);
       if (st.tx && st.warm > 0) st.warm = Math.max(0, st.warm - dt);
-      this.trk.update(simDt);
       this.assess.tick(st);
       return dt;
     }
@@ -159,13 +161,17 @@
     lessonDone() {
       const T = this.tut; if (T.finished) return; T.finished = true;
       this.prog.lessons[T.id] = { done: true, date: new Date().toISOString().slice(0, 10) }; this.saveProg();
-      const idx = R.LESSONS.findIndex((l) => l.id === T.id), next = R.LESSONS[idx + 1];
+      const list = R.TUTORIALS.some((l) => l.id === T.id) ? R.TUTORIALS : R.LESSONS, tuto = list === R.TUTORIALS, idx = list.findIndex((l) => l.id === T.id), next = list[idx + 1];
       this.renderTutor();
-      this.ui.modal('Lesson complete', `<p>Well done — <b>${R.esc(T.title)}</b> is complete.</p><p>${Object.keys(this.prog.lessons).length} of ${R.LESSONS.length} Radar Academy lessons done.</p>
+      this.ui.modal(tuto ? 'End of the tutorial' : 'Lesson complete', `<p><b>${R.esc(T.title)}</b> ${tuto ? 'is finished. The radar is still running: try it yourself.' : 'is complete.'}</p><p>${list.filter((l) => this.prog.lessons[l.id]).length} of ${list.length} ${tuto ? 'tutorials seen' : 'lessons done'}.</p>
         <p>${next ? `<button data-a="startLesson" data-n="${next.id}" class="on">Next: ${R.esc(next.n)}</button> ` : ''}<button data-a="academy">All lessons</button> <button data-a="mclose">Stay here and practise</button></p>`);
     }
+    /* for tutorials: move a control smoothly, or let the sea run on for some minutes in a few seconds */
+    glide(k, to, sec) { clearInterval(this._gl); const f = this.st[k], n = sec * 20; let i = 0; this._gl = setInterval(() => { i++; this.st[k] = Math.round(f + ((to - f) * i) / n); if (i >= n) clearInterval(this._gl); }, 50); }
+    ffwd(s) { clearTimeout(this._ff); this.w.paused = false; this.w.scale = Math.max(1, s / 3); this._ff = setTimeout(() => { this.w.scale = 1; }, 3000); }
     renderTutor() {
       const T = this.tut, el = $('#tutor');
+      if (T && !T.hidden && T.steps[T.i] && T.steps[T.i].run && T._ran !== T.i) { T._ran = T.i; clearInterval(this._gl); try { T.steps[T.i].run(this); } catch (e) { console.warn(e); } }
       if (!T || T.hidden || !T.steps.length) { el.hidden = true; return; }
       const s = T.steps[T.i];
       el.hidden = false;
@@ -176,7 +182,7 @@
         <div class="dots">${T.steps.map((_, i) => `<i class="${T.done[i] ? 'done' : ''} ${i === T.i ? 'cur' : ''}"></i>`).join('')}</div>`;
       if (s.hl && T._hlShown !== T.i) { T._hlShown = T.i; this.flashHint(s.hl); }
     }
-flashHint(sel) { const e = $$(sel).find((x) => x.closest('#scr')) || $(sel); if (!e) return; this.ui.reveal(e); e.classList.remove('flashhint'); void e.offsetWidth; e.classList.add('flashhint'); }
+flashHint(sel) { const e = $$(sel).find((x) => x.closest('#scr')) || $(sel); if (!e) return; this.ui.reveal(e); e.classList.remove('flashhint'); void e.offsetWidth; e.classList.add('flashhint'); clearTimeout(this._fh); this._fh = setTimeout(() => $$('.flashhint').forEach((x) => x.classList.remove('flashhint')), 5200); }
 
     /* ---------------- help: hover box and What's this ---------------- */
     bindHelp() {
@@ -208,6 +214,7 @@ flashHint(sel) { const e = $$(sel).find((x) => x.closest('#scr')) || $(sel); if 
     /* ---------------- actions not handled by the panel ---------------- */
     action(a, n) {
       const w = this.w, ui = this.ui;
+      if (/^(ex[A-Z]|imo$)/.test(a)) { if (a === 'exPrac') ui.closeModal(); if (this.exam.act(a, n)) return; }
       switch (a) {
         case 'pause': w.apply({ op: 'pause', v: !w.paused }); break;
         case 'scale': w.apply({ op: 'scale', v: +n }); break;
@@ -224,7 +231,7 @@ flashHint(sel) { const e = $$(sel).find((x) => x.closest('#scr')) || $(sel); if 
         case 'tprev': if (this.tut.i > 0) { this.tut.i--; this.renderTutor(); } break;
         case 'tshow': { const s = this.tut.steps[this.tut.i]; if (s.hl) this.flashHint(s.hl); break; }
         case 'whatsthis': this.wt = !this.wt; $('#app').classList.toggle('wt-on', this.wt); ui.toast(this.wt ? 'Click any control or reading to have it explained. Press ? again to stop.' : 'Back to normal operation'); break;
-        case 'fullscreen': if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); else document.exitFullscreen(); break;
+        case 'fullscreen': if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); else document.exitFullscreen(); if (screen.orientation && screen.orientation.lock) setTimeout(() => screen.orientation.lock('landscape').catch(() => {}), 300); break;
         case 'restart': this.load(this.scn, this.tut.kind === 'lesson' ? { lesson: R.lessonById(this.tut.id) } : {}); ui.closeModal(); break;
         case 'resetDisp': { const d = R.defaultStation(); for (const k in d) if (!TRANSIENT.includes(k)) this.st[k] = d[k]; this.save(); ui.applyPalette(); ui.closeModal(); break; }
         case 'exercises': this.exercisesDialog(); break;
@@ -250,9 +257,9 @@ flashHint(sel) { const e = $$(sel).find((x) => x.closest('#scr')) || $(sel); if 
     welcome() {
       this.ui.modal('You have the watch', `<p>This is a ship's radar, running on a ship you can steer. It works the way the one on your bridge does.</p>
         <div class="cards">
-          <div class="card"><b>New to radar</b><p>Eighteen short lessons, from switching on to sensor failures. You do each step on the radar itself.</p><button class="on" data-a="startLesson" data-n="switch-on">Start lesson 1</button></div>
+          <div class="card"><b>New to radar</b><p>${R.TUTORIALS.length} tutorials play on the radar and explain it. ${R.LESSONS.length} lessons then have you do each step yourself.</p><button class="on" data-a="startLesson" data-n="t-tour">Show me round</button></div>
           <div class="card"><b>Know your way round</b><p>You are leaving Kestrel Bay with fishing boats ahead. Track them, keep clear, follow the route.</p><button class="on" data-a="mclose">Take the watch</button></div>
-          <div class="card"><b>Here to be tested</b><p>Head-on, crossing, overtaking, fog and traffic lanes. Every run is scored against the rules.</p><button data-a="exercises">Choose an exercise</button></div>
+          <div class="card"><b>Here to be tested</b><p>Questions and situations that never repeat, marked against the collision rules and the STCW radar competence.</p><button data-a="assess">Assess me</button></div>
         </div><p style="margin-top:1.6rem"><small>Rest the pointer on any control to see what it does. For training only, not for navigation.</small></p>`, true);
     }
 
@@ -267,10 +274,11 @@ flashHint(sel) { const e = $$(sel).find((x) => x.closest('#scr')) || $(sel); if 
         <div class="grp" style="margin-bottom:10px"><button data-a="daily">Today's daily challenge</button><button data-a="generator">Generate a new exercise</button><button data-a="importEx">Open exercise file</button></div><div class="cards">${cards}</div>`, true);
     }
     academyDialog() {
-      const done = this.prog.lessons;
-      const n = Object.keys(done).length;
-      this.ui.modal('Radar Academy', `<p>Learn every radar function by doing it. Each lesson loads its own situation, tells you exactly what to press, explains why, and ticks each step when you have done it. <b>${n} / ${R.LESSONS.length}</b> complete${n === R.LESSONS.length ? ' — <button data-a="cert" data-n="academy">Get your certificate</button>' : ''}.</p>
-        <div class="cards">${R.LESSONS.map((l) => `<div class="card"><b>${R.esc(l.n)}</b><div class="meta">${done[l.id] ? '<span class="tag ok">✓ done</span>' : ''}<span class="tag">${l.steps.length} steps</span></div><p>${R.esc(l.sum)}</p><button class="${done[l.id] ? '' : 'on'}" data-a="startLesson" data-n="${l.id}">${done[l.id] ? 'Repeat' : 'Start'}</button></div>`).join('')}</div>`, true);
+      const D = this.prog.lessons, card = (l, go) => `<div class="card"><b>${R.esc(l.n)}</b><div class="meta">${D[l.id] ? '<span class="tag ok">Done</span>' : ''}<span class="tag">${l.steps.length} steps</span></div><p>${R.esc(l.sum)}</p><button class="${D[l.id] ? '' : 'on'}" data-a="startLesson" data-n="${l.id}">${D[l.id] ? 'Again' : go}</button></div>`, n = (a) => a.filter((l) => D[l.id]).length, A = R.LESSONS.slice(0, 19), B = R.LESSONS.slice(19);
+      this.ui.modal('Radar Academy', `<p>First watch a tutorial: the radar plays and explains itself. Then learn each control by using it. Then put them to work at sea.${n(R.LESSONS) === R.LESSONS.length ? ' <button data-a="cert" data-n="academy">Get your certificate</button>' : ''}</p>
+        <h3>Tutorials: what it means <small>${n(R.TUTORIALS)} of ${R.TUTORIALS.length} seen</small></h3><div class="cards">${R.TUTORIALS.map((l) => card(l, 'Watch')).join('')}</div>
+        <h3>Lessons: every control <small>${n(A)} of ${A.length} done</small></h3><div class="cards">${A.map((l) => card(l, 'Start')).join('')}</div>
+        <h3>Lessons: at sea <small>${n(B)} of ${B.length} done</small></h3><div class="cards">${B.map((l) => card(l, 'Start')).join('')}</div>`, true);
     }
     generatorDialog() {
       const g = this.genOpts || { area: 'coastal', focus: 'random', traffic: 5, ais: 0.7, vis: 'good', sea: 3, rain: true, racon: true, route: true };
@@ -309,7 +317,8 @@ flashHint(sel) { const e = $$(sel).find((x) => x.closest('#scr')) || $(sel); if 
 
     debrief() {
       if (this.tut && this.tut.kind === 'lesson') { this.ui.toast('Lessons are checked step by step — use the exercises for a scored debrief'); return; }
-      const r = this.assess.result(); this.lastResult = r; this.debriefed = true;
+      if (this.exam.mode) { this.ui.toast('Finish or stop the questions first'); return; }
+      const r = this.assess.result(); this.lastResult = r; if (!this.debriefed || this.w.scn.id !== this._dbId) this.exam.fromRun(r); this._dbId = this.w.scn.id; if (r.id === 'practical' && !this.scn.done) { this.scn.done = 1; this.exam.prac(r); } this.debriefed = true;
       const id = r.id, p = this.prog.ex[id] || { best: 0, tries: 0 };
       p.tries++; p.best = Math.max(p.best, r.score); p.last = r.score; p.date = new Date().toISOString().slice(0, 10); p.title = r.title;
       this.prog.ex[id] = p;
@@ -319,8 +328,8 @@ flashHint(sel) { const e = $$(sel).find((x) => x.closest('#scr')) || $(sel); if 
       const cls = r.score >= 85 ? '' : r.score >= 70 ? 'mid' : 'fail';
       this.ui.modal('Debrief — ' + r.title, `<div style="display:flex;gap:20px;align-items:center"><div class="score ${cls}">${r.score}</div><div><b>${r.verdict}</b><br><small>Run time ${R.fmm(r.dur / 60)} · best ${p.best} · attempt ${p.tries}</small></div></div>
         <h3>Assessment</h3><table>${r.items.map((i) => `<tr><td style="width:24px">${i.ok === true ? '✅' : i.ok === false ? '❌' : 'ℹ️'}</td><td>${R.esc(i.text)}</td><td style="text-align:right">${i.pts ? i.pts : ''}</td></tr>`).join('')}</table>
-        <h3>Your actions</h3><table>${r.events.filter((e) => /order|student|alarm|instr|fault/.test(e.kind)).slice(-30).map((e) => `<tr><td>${R.fmm(e.t / 60)}</td><td>${R.esc(e.text)}</td></tr>`).join('') || '<tr><td>No actions recorded</td></tr>'}</table>
-        <p class="noprint"><button data-a="restart">Try again</button> <button data-a="reportDl">Download report</button> ${r.score >= 70 ? '<button class="on" data-a="cert" data-n="ex">Certificate of completion</button>' : ''} <button data-a="exercises">More exercises</button></p>`, true);
+        <h3>Your actions</h3><table>${r.events.filter((e) => /order|student|alarm|instr|fault|traffic/.test(e.kind)).slice(-30).map((e) => `<tr><td>${R.fmm(e.t / 60)}</td><td>${R.esc(e.text)}</td></tr>`).join('') || '<tr><td>No actions recorded</td></tr>'}</table>
+        <p class="noprint"><button data-a="restart">Try again</button> <button data-a="reportDl">Download report</button> ${r.score >= 70 ? '<button class="on" data-a="cert" data-n="ex">Certificate of completion</button>' : ''} ${r.id === 'practical' ? '<button class="on" data-a="exPrac">Next situation</button> <button data-a="exRecord">Training record</button>' : '<button data-a="exercises">More exercises</button>'}</p>`, true);
     }
     reportText(r) {
       return ['XSDAR — debrief', 'Exercise: ' + r.title, 'Date: ' + new Date().toISOString().slice(0, 16).replace('T', ' '), 'Score: ' + r.score + ' (' + r.verdict + ')', '', ...r.items.map((i) => (i.ok === true ? '[OK] ' : i.ok === false ? '[X]  ' : '[i]  ') + i.text + (i.pts ? ' (' + i.pts + ')' : '')), '', 'Log:', ...r.events.map((e) => R.fmm(e.t / 60) + '  ' + e.text)].join('\n');
@@ -329,7 +338,7 @@ flashHint(sel) { const e = $$(sel).find((x) => x.closest('#scr')) || $(sel); if 
       const P = this.prog, ex = Object.entries(P.ex);
       const days = Object.keys(P.daily).sort();
       let streak = 0; { const d = new Date(); for (;;) { const k = d.toISOString().slice(0, 10); if (P.daily[k] != null) { streak++; d.setDate(d.getDate() - 1); } else break; } }
-      this.ui.modal('My progress', `<p>Saved on this device only. Radar Academy: <b>${Object.keys(P.lessons).length} / ${R.LESSONS.length}</b> lessons · Exercises passed: <b>${ex.filter(([, v]) => v.best >= 70).length}</b> · Daily challenge streak: <b>${streak} day${streak === 1 ? '' : 's'}</b></p>
+      this.ui.modal('My progress', `<p>Saved on this device only. Radar Academy: <b>${R.LESSONS.filter((l) => P.lessons[l.id]).length} of ${R.LESSONS.length}</b> lessons · Exercises passed: <b>${ex.filter(([, v]) => v.best >= 70).length}</b> · Daily challenge streak: <b>${streak} day${streak === 1 ? '' : 's'}</b></p>
         <h3>Exercises</h3><table><tr><th>Exercise</th><th>Best</th><th>Last</th><th>Tries</th><th>Date</th></tr>${ex.map(([k, v]) => `<tr><td>${R.esc(v.title || k)}</td><td>${v.best}</td><td>${v.last}</td><td>${v.tries}</td><td>${v.date}</td></tr>`).join('') || '<tr><td colspan=5>None yet</td></tr>'}</table>
         <h3>Daily challenges</h3><p>${days.slice(-14).map((d) => `<span class="tag ${P.daily[d] >= 70 ? 'ok' : ''}">${d.slice(5)}: ${P.daily[d]}</span>`).join(' ') || 'None yet'}</p>
         <p><button data-a="academy">Radar Academy</button> <button data-a="progReset">Clear progress</button></p>`, true);
@@ -345,7 +354,7 @@ flashHint(sel) { const e = $$(sel).find((x) => x.closest('#scr')) || $(sel); if 
       this.ui.modal('Help', `<h3>On the screen</h3><p>Click an echo to acquire it. Click a symbol to read its data. Right-click for more: cancel a target, set the EBL and VRM, drop a mark, move own ship off centre. Click an EBL or VRM box, then drag on the picture to set it; the mouse wheel makes fine changes. With no marker active, the wheel changes the range.</p>
         <h3>Steering the ship</h3><p>The strip at the bottom right alters course and speed at any time. <b>Steering</b> opens the telegraph, wheel and rudder indicator. <b>Control unit</b> gives you the knobs, keys and ball of a real radar.</p>
         <h3>Keys</h3><table><tr><td>+ and −</td><td>Range</td></tr><tr><td>← and →</td><td>Course 1°, with Shift 10°. In HAND, helm 5°</td></tr><tr><td>↑ and ↓</td><td>Telegraph</td></tr><tr><td>A</td><td>Acknowledge alarms</td></tr><tr><td>T</td><td>Transmit or standby</td></tr><tr><td>H, held</td><td>Heading line off</td></tr><tr><td>M</td><td>Map overlay</td></tr><tr><td>P</td><td>Pause</td></tr></table>
-        <h3>What it is, and is not</h3><p>The functions follow the IMO performance standards for radar, MSC.192(79), and the usual presentation of symbols. It has not been type-approved or tested to them. Ship handling and radar propagation are simplified. Use it for practice, never for navigation.</p><p>Made by <a href="https://cadetship.in/">Cadetship</a>.</p>`, true);
+        <h3>What it is, and is not</h3><p>The functions follow the IMO performance standards for radar, MSC.192(79), and the usual presentation of symbols. You can measure it against them yourself under Menu, Radar, IMO performance check. It has not been type-approved. Ship handling and radar propagation are simplified. Use it for practice, never for navigation.</p><p>Made by <a href="https://cadetship.in/">Cadetship</a>.</p>`, true);
     }
 
     /* ---------------- instructor link ---------------- */

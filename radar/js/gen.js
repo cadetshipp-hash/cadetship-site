@@ -72,7 +72,7 @@
     const mk = (pos, c, s, type, aisP) => {
       if (onLand(pos[0], pos[1])) return null;
       const ais = rnd() < (aisP == null ? o.ais : aisP);
-      const sh = { x: +pos[0].toFixed(3), y: +pos[1].toFixed(3), hdg: Math.round(R.w360(c)), spd: +s.toFixed(1), type, name: ais ? nm() : 'TARGET ' + String.fromCharCode(65 + ships.length), ais, dest: pick(PLACES) };
+      const sh = { x: +pos[0].toFixed(3), y: +pos[1].toFixed(3), hdg: Math.round(R.w360(c)), spd: +s.toFixed(1), type, name: ais ? nm() : 'TARGET ' + String.fromCharCode(65 + ships.length), ais, dest: pick(PLACES), act: bigTypes.includes(type) ? pick(['rules', 'rules', 'rules', 'late', 'none']) : 'none' };
       if (type === 'Fishing') sh.name = ais ? 'FV ' + nm() : 'FISHING ' + String.fromCharCode(65 + ships.length);
       ships.push(sh); return sh;
     };

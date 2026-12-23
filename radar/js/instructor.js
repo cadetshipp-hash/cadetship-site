@@ -144,7 +144,7 @@
   /* ---------------- panels ---------------- */
   $$('#tabs button').forEach((b) => (b.onclick = () => { $$('#tabs button').forEach((x) => x.classList.toggle('on', x === b)); $$('.pane').forEach((p) => (p.hidden = p.dataset.p !== b.dataset.t)); }));
   $('#preset').innerHTML = R.SCENARIOS.map((s) => `<option value="${s.id}">${R.esc(s.title)}</option>`).join('');
-  $('#lesson').innerHTML = R.LESSONS.map((l) => `<option value="${l.id}">${R.esc(l.n)}</option>`).join('');
+  $('#lesson').innerHTML = R.TUTORIALS.concat(R.LESSONS).map((l) => `<option value="${l.id}">${R.esc(l.n)}</option>`).join('');
   $('#eKind').innerHTML = Object.keys(R.SHIP_TYPES).map((t) => `<option>${t}</option>`).join('');
   $('#loadPreset').onclick = () => send({ op: 'load', scn: R.scenarioById($('#preset').value) });
   $('#restart').onclick = () => { if (I.snap) { const id = I.snap.scn.id; const s = R.scenarioById(id); if (s) send({ op: 'load', scn: s }); else toast('Restart it from the radar (MENU › Exercise)'); } };
@@ -166,7 +166,7 @@
     const a = R.el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(scn, null, 1)], { type: 'application/json' })), download: (scn.title || 'exercise').replace(/[^\w]+/g, '-') + '.json' }); a.click();
   };
   $('#importEx').onclick = () => { const inp = R.el('input', { type: 'file', accept: '.json' }); inp.onchange = async () => { try { send({ op: 'load', scn: JSON.parse(await inp.files[0].text()) }); } catch (e) { toast('Not a valid exercise file'); } }; inp.click(); };
-  $('#applyEnv').onclick = () => send({ op: 'env', props: { seaState: +$('#wSea').value, windDir: +$('#wDir').value, windSpd: +$('#wSpd').value, curDir: +$('#cDir').value, curSpd: +$('#cSpd').value, vis: $('#wVis').value } });
+  $('#applyEnv').onclick = () => send({ op: 'env', props: { seaState: +$('#wSea').value, windDir: +$('#wDir').value, windSpd: +$('#wSpd').value, curDir: +$('#cDir').value, curSpd: +$('#cSpd').value, vis: $('#wVis').value, prop: $('#wProp').value } });
   $('#applyFlt').onclick = () => { const p = {}; $$('[data-f]').forEach((e) => { p[e.dataset.f] = e.type === 'checkbox' ? e.checked : +e.value; }); p.magnetron = R.clamp((p.magnetron || 100) / 100, 0.1, 1); send({ op: 'fault', props: p }); toast('Faults applied'); };
   $('#clearFlt').onclick = () => send({ op: 'fault', props: { gyroFail: false, gyroErr: 0, gpsFail: false, logFail: false, aisFail: false, magnetron: 1, radarFail: false, interference: false } });
   $('#reqDebrief').onclick = () => bc && bc.postMessage({ type: 'debrief', to: I.cur });
@@ -210,6 +210,7 @@
         <label>MMSI</label><input id="sMmsi" value="${s.mmsi}">
         <label>AIS</label><span><input type="checkbox" id="sAis" ${s.ais ? 'checked' : ''}> class <select id="sCls"><option ${s.aisClass === 'A' ? 'selected' : ''}>A</option><option ${s.aisClass === 'B' ? 'selected' : ''}>B</option></select></span>
         <label>Nav status</label><select id="sStat">${R.NAV_STATUS.map((t) => `<option ${t === s.status ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <label>Behaviour</label><select id="sAct">${[['none', 'Keeps course and speed'], ['rules', 'Obeys the Rules in good time'], ['late', 'Obeys them late']].map(([v, t]) => `<option value="${v}" ${v === (s.act || 'none') ? 'selected' : ''}>${t}</option>`).join('')}</select>
         <label>Destination</label><input id="sDest" value="${R.esc(s.dest || '')}">
         <label>Length m</label><input type="number" id="sLen" value="${s.len}">
       </div><p><button id="applyShip">Apply details</button></p>
@@ -218,7 +219,7 @@
       <p><button id="order" class="on">Give order</button> <button id="stopShip">Stop her</button> <button id="hard">Hard turn 90° stbd</button></p>
       ${s.sched && s.sched.length ? '<small>Pending: ' + s.sched.map((q) => R.fmm((q.at - S.t) / 60) + ' → ' + (q.c != null ? Math.round(q.c) + '° ' : '') + (q.s != null ? q.s + ' kn' : '')).join(', ') + '</small>' : ''}`;
     $('#delShip').onclick = () => { send({ op: 'delShip', id: s.id }); I.sel = null; renderEditor(); };
-    $('#applyShip').onclick = () => { const type = $('#sType').value, d = R.SHIP_TYPES[type]; const len = +$('#sLen').value; send({ op: 'updShip', id: s.id, props: { name: $('#sName').value, type, mmsi: $('#sMmsi').value, ais: $('#sAis').checked, aisClass: $('#sCls').value, status: $('#sStat').value, dest: $('#sDest').value, len, beam: Math.round(len / 6.5), rcs: type !== s.type ? d.rcs : s.rcs, h: d.h } }); toast('Updated'); };
+    $('#applyShip').onclick = () => { const type = $('#sType').value, d = R.SHIP_TYPES[type]; const len = +$('#sLen').value; send({ op: 'updShip', id: s.id, props: { name: $('#sName').value, type, mmsi: $('#sMmsi').value, ais: $('#sAis').checked, aisClass: $('#sCls').value, status: $('#sStat').value, act: $('#sAct').value, dest: $('#sDest').value, len, beam: Math.round(len / 6.5), rcs: type !== s.type ? d.rcs : s.rcs, h: d.h } }); toast('Updated'); };
     $('#order').onclick = () => { const at = +$('#oAt').value; send({ op: 'order', id: s.id, c: +$('#oC').value, s: +$('#oS').value, rot: +$('#oR').value, at: at > 0 ? S.t + at * 60 : 0 }); toast('Order given'); };
     $('#stopShip').onclick = () => send({ op: 'order', id: s.id, s: 0 });
     $('#hard').onclick = () => send({ op: 'order', id: s.id, c: R.w360(s.hdg + 90), rot: 60 });
@@ -255,7 +256,7 @@
   }
   function fillEnv() {
     const S = I.snap; if (!S) return;
-    $('#wSea').value = S.env.seaState; $('#wDir').value = S.env.windDir; $('#wSpd').value = S.env.windSpd; $('#cDir').value = S.env.curDir; $('#cSpd').value = S.env.curSpd; $('#wVis').value = S.env.vis || '';
+    $('#wSea').value = S.env.seaState; $('#wDir').value = S.env.windDir; $('#wSpd').value = S.env.windSpd; $('#cDir').value = S.env.curDir; $('#cSpd').value = S.env.curSpd; $('#wVis').value = S.env.vis || ''; $('#wProp').value = S.env.prop || 'normal';
     $$('[data-f]').forEach((e) => { const v = S.faults[e.dataset.f]; if (e.type === 'checkbox') e.checked = !!v; else e.value = e.dataset.f === 'magnetron' ? Math.round((v == null ? 1 : v) * 100) : v || 0; });
   }
   function showDebrief(r) {
