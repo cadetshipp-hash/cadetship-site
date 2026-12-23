@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>XSDAR — Instructor station</title>
-<link rel="stylesheet" href="instructor.css?v=2">
+<link rel="stylesheet" href="instructor.css?v=3">
 <style>
   #main { grid-template-columns: 1fr 380px; }
   #chartWrap { position: relative; min-width: 0; min-height: 0; background: #0d1216; }
@@ -110,6 +110,9 @@
           <label>AIS failed</label><input type="checkbox" data-f="aisFail">
           <label>Magnetron %</label><input type="number" data-f="magnetron" min="10" max="100" step="5">
           <label>Radar failure</label><input type="checkbox" data-f="radarFail">
+          <label>Antenna stopped</label><input type="checkbox" data-f="scanStop">
+          <label>Picture frozen</label><input type="checkbox" data-f="freeze">
+          <label>T/R switch slow</label><input type="checkbox" data-f="trCell">
           <label>Radar interference</label><input type="checkbox" data-f="interference">
         </div><p><button id="applyFlt" class="on">Apply faults</button> <button id="clearFlt">Clear all</button></p></div>
       </div>
@@ -124,13 +127,13 @@
   </main>
   <div id="toast"></div>
 </div>
-<script src="js/core.js?v=2"></script>
-<script src="js/colreg.js?v=2"></script>
-<script src="js/scenarios.js?v=2"></script>
-<script src="js/assess.js?v=2"></script>
-<script src="js/gen.js?v=2"></script>
-<script src="js/academy.js?v=2"></script>
-<script src="js/academy2.js?v=2"></script>
-<script src="js/instructor.js?v=2"></script>
+<script src="js/core.js?v=3"></script>
+<script src="js/colreg.js?v=3"></script>
+<script src="js/scenarios.js?v=3"></script>
+<script src="js/assess.js?v=3"></script>
+<script src="js/gen.js?v=3"></script>
+<script src="js/academy.js?v=3"></script>
+<script src="js/academy2.js?v=3"></script>
+<script src="js/instructor.js?v=3"></script>
 </body>
 </html>
