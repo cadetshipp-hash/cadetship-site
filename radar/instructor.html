@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>XSDAR — Instructor station</title>
-<link rel="stylesheet" href="instructor.css?v=1">
+<link rel="stylesheet" href="instructor.css?v=2">
 <style>
   #main { grid-template-columns: 1fr 380px; }
   #chartWrap { position: relative; min-width: 0; min-height: 0; background: #0d1216; }
@@ -94,7 +94,8 @@
           <label>Wind kn</label><input type="number" id="wSpd">
           <label>Current set °</label><input type="number" id="cDir">
           <label>Current drift kn</label><input type="number" id="cSpd" step="0.1">
-          <label>Visibility</label><input id="wVis">
+          <label>Visibility</label><input id="wVis" list="visL"><datalist id="visL"><option>Good</option><option>Moderate</option><option>Fog 0.5 NM</option></datalist>
+          <label>Propagation</label><select id="wProp"><option value="normal">Normal</option><option value="sub">Sub-refraction: shorter</option><option value="super">Super-refraction: longer</option><option value="duct">Ducting: much longer</option></select>
         </div><p><button id="applyEnv" class="on">Apply</button></p></div>
         <div class="blk"><h4>Rain squalls</h4><div class="form"><label>Radius NM</label><input type="number" id="rR" value="1.5" step="0.1"><label>Intensity 0–1</label><input type="number" id="rI" value="0.8" step="0.1"><label>Moving to °</label><input type="number" id="rDir" value="90"><label>Speed kn</label><input type="number" id="rV" value="3"></div>
           <p><small>Choose "+ Rain squall" (Ships tab) and click the chart.</small></p><div id="rainList" class="shiplist"></div></div>
@@ -123,11 +124,13 @@
   </main>
   <div id="toast"></div>
 </div>
-<script src="js/core.js?v=1"></script>
-<script src="js/scenarios.js?v=1"></script>
-<script src="js/assess.js?v=1"></script>
-<script src="js/gen.js?v=1"></script>
-<script src="js/academy.js?v=1"></script>
-<script src="js/instructor.js?v=1"></script>
+<script src="js/core.js?v=2"></script>
+<script src="js/colreg.js?v=2"></script>
+<script src="js/scenarios.js?v=2"></script>
+<script src="js/assess.js?v=2"></script>
+<script src="js/gen.js?v=2"></script>
+<script src="js/academy.js?v=2"></script>
+<script src="js/academy2.js?v=2"></script>
+<script src="js/instructor.js?v=2"></script>
 </body>
 </html>
