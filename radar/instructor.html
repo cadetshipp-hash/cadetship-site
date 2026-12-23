@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XSDAR — Instructor station</title>
+<link rel="stylesheet" href="instructor.css?v=1">
+<style>
+  #main { grid-template-columns: 1fr 380px; }
+  #chartWrap { position: relative; min-width: 0; min-height: 0; background: #0d1216; }
+  #chart { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  #chart.tool { cursor: crosshair; }
+  #side { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 8px; user-select: text; }
+  .tabs button { flex: 1; }
+  .pane { display: flex; flex-direction: column; gap: 8px; }
+  .pane[hidden] { display: none; }
+  .form { grid-template-columns: 120px 1fr; }
+  .form input:not([type=checkbox]), .form select { width: 100%; }
+  .tools { display: flex; gap: 4px; flex-wrap: wrap; }
+  .shiplist { max-height: 210px; overflow-y: auto; }
+  .shiplist div { display: flex; justify-content: space-between; padding: 3px 6px; border-radius: 4px; cursor: pointer; font-family: var(--font-num); }
+  .shiplist div:hover { background: var(--btnh); } .shiplist div.sel { background: #12405a; }
+  .evlog { max-height: 240px; overflow-y: auto; font: 12px var(--font-num); }
+  .evlog div { padding: 1px 0; border-bottom: 1px solid var(--line); }
+  #status { font-family: var(--font-num); }
+  .legend { position: absolute; left: 10px; bottom: 10px; background: rgba(10,18,26,.85); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 12px; color: var(--dim); }
+  .hint { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: #12405a; border: 1px solid var(--acc); border-radius: 6px; padding: 5px 12px; display: none; }
+</style>
+</head>
+<body>
+<div id="app" class="pal-day">
+  <header id="top">
+    <span class="brand"><span class="logo">◎</span> <b>XSDAR</b> <small>Instructor station</small></span>
+    <div class="exname"><span id="exTitle">Waiting for a radar station…</span><small id="status"></small></div>
+    <div class="simctl">
+      <button data-c="pause" id="pauseBtn">❚❚</button>
+      <button data-c="scale" data-n="1" class="sc">×1</button><button data-c="scale" data-n="2" class="sc">×2</button><button data-c="scale" data-n="4" class="sc">×4</button><button data-c="scale" data-n="8" class="sc">×8</button>
+    </div>
+    <nav><select id="stationSel" title="Radar station"></select><button id="openRadar">Open radar window</button></nav>
+  </header>
+  <main id="main">
+    <section id="chartWrap"><canvas id="chart"></canvas><div class="hint" id="hint"></div>
+      <div class="legend">Drag: pan · Wheel: zoom · Click a ship to edit it, drag to move it · <label><input type="checkbox" id="follow" checked> follow own ship</label> · <label><input type="checkbox" id="showTT" checked> student's TT</label></div></section>
+    <aside id="side">
+      <div class="tabs" id="tabs"><button data-t="ex" class="on">Exercise</button><button data-t="ships">Ships</button><button data-t="enc">Encounter</button><button data-t="env">Weather</button><button data-t="flt">Faults</button><button data-t="mon">Monitor</button></div>
+
+      <div class="pane" data-p="ex">
+        <div class="blk"><h4>Load an exercise</h4>
+          <div class="form"><label>Library</label><select id="preset"></select></div>
+          <p><button id="loadPreset" class="on">Load on radar</button> <button id="restart">Restart current</button></p>
+        </div>
+        <div class="blk"><h4>Generate</h4>
+          <div class="form"><label>Area</label><select id="gArea"><option value="open">Open sea</option><option value="coastal" selected>Coastal</option><option value="islands">Islands</option><option value="strait">Strait</option></select>
+          <label>Encounter</label><select id="gFocus"><option value="random">Random</option><option value="head-on">Head-on</option><option value="crossing">Crossing (give way)</option><option value="stand-on">Crossing (stand on)</option><option value="overtaking">Overtaking</option><option value="multi">Multi-ship</option></select>
+          <label>Visibility</label><select id="gVis"><option value="good">Good</option><option value="fog">Fog</option></select>
+          <label>Vessels</label><input type="number" id="gN" value="5" min="1" max="20"></div>
+          <p><button id="gen" class="on">Generate on radar</button></p>
+        </div>
+        <div class="blk"><h4>Radar Academy lesson</h4><div class="form"><label>Lesson</label><select id="lesson"></select></div><p><button id="pushLesson">Start on radar</button></p></div>
+        <div class="blk"><h4>Brief and files</h4><textarea id="brief" style="width:100%;height:80px" placeholder="Exercise brief shown to the student"></textarea>
+          <p><button id="sendBrief">Update brief</button> <button id="exportEx">Save situation (JSON)</button> <button id="importEx">Open JSON</button></p></div>
+        <div class="blk"><h4>Message to the student</h4><input id="msg" style="width:100%" placeholder="e.g. VHF: MARIA DEL MAR calls you on Ch 16 …"><p><button id="sendMsg">Send</button></p></div>
+      </div>
+
+      <div class="pane" data-p="ships" hidden>
+        <div class="blk"><h4>Place on chart</h4><div class="tools">
+          <button data-tool="ship">+ Ship</button><button data-tool="buoy">+ Buoy</button><button data-tool="rain">+ Rain squall</button><button data-tool="sart">+ SART</button><button data-tool="own">Move own ship</button><button data-tool="">Select</button></div></div>
+        <div class="blk"><h4>Vessels</h4><div class="shiplist" id="shipList"></div></div>
+        <div class="blk" id="editor"><h4>Selected vessel</h4><small>Click a vessel on the chart or in the list.</small></div>
+      </div>
+
+      <div class="pane" data-p="enc" hidden>
+        <div class="blk"><h4>Build an encounter with own ship</h4>
+          <p><small>Creates a vessel that will pass own ship at the chosen CPA after the chosen time, if neither ship manoeuvres.</small></p>
+          <div class="form">
+            <label>Situation</label><select id="eType"><option value="head">Head-on (Rule 14)</option><option value="xs">Crossing from starboard (Rule 15)</option><option value="xp">Crossing from port (Rule 17)</option><option value="ov">Own ship overtaking (Rule 13)</option><option value="ob">Own ship being overtaken</option><option value="custom">Custom course</option></select>
+            <label>Target course °</label><input type="number" id="eCourse" placeholder="auto">
+            <label>Target speed kn</label><input type="number" id="eSpd" value="12" step="0.5">
+            <label>CPA NM</label><input type="number" id="eCpa" value="0.3" step="0.1">
+            <label>TCPA min</label><input type="number" id="eTcpa" value="18">
+            <label>Passes</label><select id="eSide"><option value="ahead">ahead of own ship / to port</option><option value="astern">astern of own ship / to starboard</option></select>
+            <label>Type</label><select id="eKind"></select>
+            <label>Name</label><input id="eName" placeholder="auto">
+            <label>AIS</label><input type="checkbox" id="eAis" checked>
+          </div>
+          <p><button id="addEnc" class="on">Add vessel</button></p>
+        </div>
+      </div>
+
+      <div class="pane" data-p="env" hidden>
+        <div class="blk"><h4>Weather and current</h4><div class="form">
+          <label>Sea state 0–6</label><input type="number" id="wSea" min="0" max="6">
+          <label>Wind from °</label><input type="number" id="wDir">
+          <label>Wind kn</label><input type="number" id="wSpd">
+          <label>Current set °</label><input type="number" id="cDir">
+          <label>Current drift kn</label><input type="number" id="cSpd" step="0.1">
+          <label>Visibility</label><input id="wVis">
+        </div><p><button id="applyEnv" class="on">Apply</button></p></div>
+        <div class="blk"><h4>Rain squalls</h4><div class="form"><label>Radius NM</label><input type="number" id="rR" value="1.5" step="0.1"><label>Intensity 0–1</label><input type="number" id="rI" value="0.8" step="0.1"><label>Moving to °</label><input type="number" id="rDir" value="90"><label>Speed kn</label><input type="number" id="rV" value="3"></div>
+          <p><small>Choose "+ Rain squall" (Ships tab) and click the chart.</small></p><div id="rainList" class="shiplist"></div></div>
+      </div>
+
+      <div class="pane" data-p="flt" hidden>
+        <div class="blk"><h4>Equipment faults</h4><div class="form">
+          <label>Gyro failed</label><input type="checkbox" data-f="gyroFail">
+          <label>Gyro error °</label><input type="number" data-f="gyroErr" step="0.5">
+          <label>GPS failed</label><input type="checkbox" data-f="gpsFail">
+          <label>Log failed</label><input type="checkbox" data-f="logFail">
+          <label>AIS failed</label><input type="checkbox" data-f="aisFail">
+          <label>Magnetron %</label><input type="number" data-f="magnetron" min="10" max="100" step="5">
+          <label>Radar failure</label><input type="checkbox" data-f="radarFail">
+          <label>Radar interference</label><input type="checkbox" data-f="interference">
+        </div><p><button id="applyFlt" class="on">Apply faults</button> <button id="clearFlt">Clear all</button></p></div>
+      </div>
+
+      <div class="pane" data-p="mon" hidden>
+        <div class="blk"><h4>Student radar</h4><div id="stInfo"><small>—</small></div></div>
+        <div class="blk"><h4>Closest approaches</h4><div id="cpaTab"></div></div>
+        <div class="blk"><h4>Log</h4><div class="evlog" id="evlog"></div></div>
+        <div class="blk"><h4>Debrief</h4><p><button id="reqDebrief" class="on">Show debrief on the student's screen</button></p><div id="debrief"></div></div>
+      </div>
+    </aside>
+  </main>
+  <div id="toast"></div>
+</div>
+<script src="js/core.js?v=1"></script>
+<script src="js/scenarios.js?v=1"></script>
+<script src="js/assess.js?v=1"></script>
+<script src="js/gen.js?v=1"></script>
+<script src="js/academy.js?v=1"></script>
+<script src="js/instructor.js?v=1"></script>
+</body>
+</html>
