@@ -1,6 +1,6 @@
 // The film of cadetship.in: ray-traced frames that follow the scroll, a ship that turns under the hand, and two small demonstrations.
 const $=(s,p=document)=>p.querySelector(s),$$=(s,p=document)=>[...p.querySelectorAll(s)],clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t;
-const still=matchMedia('(prefers-reduced-motion: reduce)').matches,phone=Math.min(innerWidth,innerHeight)<700||navigator.connection?.saveData,V='2',PACKS={cut:4,fly:1,lights:3};
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches,phone=Math.min(innerWidth,innerHeight)<700||navigator.connection?.saveData,V='3',PACKS={cut:4,fly:4,lights:3};
 class Film{ // compressed frames are kept, only those near the present one are decoded
   constructor(cv,name,n,o={}){Object.assign(this,{cv,name,n,o});this.g=cv.getContext('2d',{alpha:false});this.blob=Array(n);this.pic=new Map();this.want=0;this.shown=-1;this.on=false;new ResizeObserver(()=>{this.shown=-1;this.paint()}).observe(cv)}
   async load(){if(this.on)return;this.on=true;for(let p=0;p<PACKS[this.name];p++)try{await this.pack(`film/${this.name}-${phone?'s':'l'}-${p}.bin?v=${V}`)}catch(e){}}
