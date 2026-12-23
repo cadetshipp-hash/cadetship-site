@@ -1,3 +1,3 @@
 # cadetship.in
 
-The Cadetship website. The 3D scene is in src/ (three.js); `bash build.sh` rebuilds site.js after `npm install` in src/.
+The Cadetship website: `index.html`, `film.js`, and the ray-traced film of the ship in `film/`.

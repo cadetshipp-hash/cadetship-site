@@ -9,118 +9,111 @@
 <meta property="og:type" content="website"><meta property="og:url" content="https://cadetship.in/">
 <meta property="og:title" content="Cadetship: apps for the officer of the watch">
 <meta property="og:description" content="A COLREG bridge simulator, a position you can question, and inspection prep. Made by a serving navigating officer.">
-<meta property="og:image" content="https://cadetship.in/img/share.jpg"><meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#07131f">
+<meta property="og:image" content="https://cadetship.in/img/share.jpg?v=4"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a1a2c">
 <link rel="icon" href="img/favicon.png" type="image/png"><link rel="apple-touch-icon" href="img/icon-180.png">
-<link rel="preload" href="saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="film/hero.webp" as="image"><link rel="preload" href="saira.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Cadetship","url":"https://cadetship.in/","logo":"https://cadetship.in/img/icon-180.png","founder":{"@type":"Person","name":"Abhishek Shantaram Patel","jobTitle":"Third Officer"}}</script>
 <style>
 @font-face{font-family:Saira;src:url(saira.woff2) format("woff2");font-weight:100 900;font-stretch:50% 125%;font-display:swap}
 @font-face{font-family:"Source Sans";src:url(source-sans.woff2) format("woff2");font-weight:200 900;font-display:swap}
-:root{--night:#07131f;--ink:#f2f7f5;--soft:#c3d2d6;--mint:#9dffc8;--line:rgba(190,225,225,.22);--pad:clamp(20px,5vw,76px)}
-*{box-sizing:border-box}html{background:var(--night);color:var(--ink);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;font:400 clamp(17px,1.15vw,20px)/1.55 "Source Sans",system-ui,sans-serif;overflow-x:hidden}
-#sea{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;display:block}
-.no3d #sea{display:none}.no3d body{background:linear-gradient(#07131f,#123149 60%,#8a6a55)}
-a{color:inherit}a:focus-visible,.btn:focus-visible{outline:3px solid var(--mint);outline-offset:4px;border-radius:4px}
-h1,h2,h3{font-family:Saira,sans-serif;font-stretch:112%;font-weight:600;line-height:1.06;letter-spacing:-.012em;margin:0;text-wrap:balance}
-h1{font-size:clamp(40px,5.7vw,92px)}h2{font-size:clamp(32px,3.7vw,60px)}h3{font-size:1.12em;line-height:1.25;letter-spacing:0}
-p{margin:0;text-wrap:pretty}
-header{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px var(--pad);transition:background .3s}
-header.stuck{background:rgba(7,19,31,.78);backdrop-filter:blur(10px)}
-.brand{display:flex;align-items:center;gap:14px;text-decoration:none}.brand img:first-child{height:40px;width:auto}.brand img:last-child{height:13px;width:auto}
-nav{display:flex;gap:clamp(14px,2.4vw,34px);font-weight:550}nav a{text-decoration:none;padding:10px 0;border-bottom:2px solid transparent}nav a:hover{border-color:var(--mint)}
-main{position:relative;z-index:1}
-section{min-height:125vh;min-height:125svh;display:flex;align-items:center;padding:110px var(--pad)}
-.right{justify-content:flex-end}
-.copy{width:min(560px,100%);display:grid;gap:22px;position:relative}
-section{position:relative}section::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(5,14,24,.86),rgba(5,14,24,.70) 34%,transparent 68%);-webkit-mask:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
-#top::before{opacity:.55;-webkit-mask:none;mask:none}.right::before,#indecks::before{transform:scaleX(-1)}#end::before{background:linear-gradient(rgba(5,14,24,.70),rgba(5,14,24,.30) 45%,rgba(5,14,24,.10) 62%,rgba(5,14,24,.86));-webkit-mask:linear-gradient(transparent,#000 14%);mask:linear-gradient(transparent,#000 14%)}
-.copy p{color:#dfe9ea}
-#top{min-height:100vh;min-height:100svh}#top .copy{width:min(720px,100%)}#top p{font-size:1.16em;max-width:33em}
-.acts{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
-.btn{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:0 24px;border-radius:8px;background:var(--mint);color:#062016;font-weight:680;text-decoration:none;transition:transform .2s,background .2s}.btn:hover{background:#c4ffde;transform:translateY(-2px)}
-.btn svg{width:20px;height:20px}.ghost{background:rgba(7,19,31,.45);color:var(--ink);border:1.5px solid var(--line)}.ghost:hover{background:rgba(157,255,200,.14)}
-.app{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(30px,5vw,90px);align-items:center}.app.flip .copy{order:2}
-.name{display:flex;align-items:center;gap:16px}.name img{width:60px;height:60px;border-radius:14px}
-.name h2{font-size:clamp(28px,2.9vw,46px)}.lead{font:500 1.2em/1.4 Saira,sans-serif;color:#fff!important}
-.facts{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.facts li{padding:12px 0;border-bottom:1px solid var(--line);color:#e6efef}
-.shots{position:relative;perspective:1400px;transform-style:preserve-3d;aspect-ratio:1.28}
-.shots img{height:auto;position:absolute;display:block;border-radius:14px;box-shadow:0 30px 70px rgba(0,0,0,.55);transition:transform .5s cubic-bezier(.2,.7,.2,1);background:#0b1a28}
-.shots .a{width:94%;right:0;top:4%;transform:rotateY(calc(-9deg + var(--ry,0deg))) rotateX(calc(3deg + var(--rx,0deg)))}
-.shots .b{width:60%;left:0;bottom:2%;transform:translateZ(80px) rotateY(calc(-9deg + var(--ry,0deg))) rotateX(calc(3deg + var(--rx,0deg)))}
-.flip .shots .a{left:0;right:auto;transform:rotateY(calc(9deg + var(--ry,0deg))) rotateX(calc(3deg + var(--rx,0deg)))}
-.one{aspect-ratio:1.36;display:grid;place-items:center}.one img.a{position:relative;top:0;width:100%}
-.phone{aspect-ratio:auto;display:grid;place-items:center}.phone img.a{position:relative;top:0;right:auto;width:min(300px,64%,34vh);border-radius:30px;border:7px solid #0a1826}
-.vow{display:grid;gap:0;margin:0}.vow div{padding:16px 0;border-top:1px solid var(--line)}.vow dt{font:600 1.08em Saira,sans-serif;color:var(--mint)}.vow dd{margin:4px 0 0;color:#dfe9ea}
-.role{font:500 1.12em Saira,sans-serif;color:var(--mint)!important}
-#end{min-height:100vh;min-height:100svh;flex-direction:column;justify-content:space-between;align-items:stretch;padding-bottom:36px}
-.last{margin:9vh auto auto;text-align:center;justify-items:center;width:min(760px,100%)}.last .acts{justify-content:center}
-.small{font-size:.86em;line-height:1.5;color:#e2ebec;max-width:62em;position:relative}
-.is3d .rise>*{opacity:0;transform:translateY(26px);transition:opacity .8s,transform .8s cubic-bezier(.2,.7,.2,1)}.is3d .rise.in>*{opacity:1;transform:none}.rise>:nth-child(2){transition-delay:.08s!important}.rise>:nth-child(3){transition-delay:.16s!important}.rise>:nth-child(4){transition-delay:.24s!important}
-@media(max-width:820px){section{align-items:flex-end;padding-block:90px 46px;min-height:135svh}.app{grid-template-columns:minmax(0,1fr);gap:30px}.app.flip .copy{order:0}.app .shots{order:-1;width:100%}.one,.shots{max-width:560px}#top,#end{min-height:100svh}.copy{gap:16px}section::before,.right::before,#indecks::before{transform:none;background:linear-gradient(transparent,rgba(5,14,24,.84) 46%)}.brand img:first-child{height:32px}.brand img:last-child{height:10px}nav{font-size:16px;gap:16px}.phone img.a{width:52%;margin:auto}.last{margin-top:0}}
-@media(max-width:400px){.brand img:last-child{display:none}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.is3d .rise>*{opacity:1;transform:none;transition:none}.btn,.shots img{transition:none}}
+:root{--navy:#0a1a2c;--deep:#04090f;--dome:#eceeec;--line:#c9cfce;--ink:#0d2036;--soft:#43566a;--boot:#a5321c;--mint:#5fe0a0;--teal:#0d6b52;--pad:clamp(20px,5.2vw,92px)}
+*{box-sizing:border-box}html{background:var(--navy);color:var(--ink);scroll-behavior:smooth;-webkit-text-size-adjust:100%;scroll-padding-top:70px}
+body{margin:0;font:400 clamp(17px,1.2vw,20.5px)/1.55 "Source Sans",system-ui,sans-serif}img,canvas,video,svg{display:block;max-width:100%}
+h1,h2,h3,.big{font-family:Saira,sans-serif;font-stretch:104%;font-weight:560;line-height:1.02;letter-spacing:-.022em;margin:0;text-wrap:balance}
+h2{font-size:clamp(38px,5.6vw,96px)}h3{font-size:clamp(21px,1.75vw,29px);line-height:1.15;letter-spacing:-.008em}p{margin:0;text-wrap:pretty}a{color:inherit}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:4px;border-radius:4px}
+.skip{position:absolute;left:-999px}.skip:focus{left:20px;top:80px;z-index:20;background:#fff;padding:12px}
+header{position:fixed;z-index:9;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:14px var(--pad);color:var(--ink);transition:background .35s,color .35s}
+header.stuck[data-on=light]{background:rgba(236,238,236,.9)}header[data-on=dark]{color:#fff}header.stuck[data-on=dark]{background:rgba(6,14,24,.62)}
+.brand{font:640 clamp(18px,1.4vw,23px)/1 Saira,sans-serif;font-stretch:125%;letter-spacing:.06em;text-decoration:none;padding:12px 0}
+nav{display:flex;gap:clamp(16px,2.5vw,42px);font-weight:600}nav a{text-decoration:none;padding:12px 0}nav a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:54px;padding:0 26px;border:0;border-radius:4px;background:var(--ink);color:#fff;font:650 1em "Source Sans",sans-serif;text-decoration:none;cursor:pointer;transition:background .2s}.btn svg{width:19px;height:19px}.btn:hover{background:var(--teal)}
+.dark .btn,.cap .btn{background:var(--mint);color:#04150d}.dark .btn:hover,.cap .btn:hover{background:#b4f7d3}.btn.off{background:none!important;color:inherit;border:1.5px solid currentColor;cursor:default}.acts{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center}.txt{font-weight:650;text-underline-offset:6px;text-decoration-thickness:2px;padding:12px 0}
+/* opening */
+#top{position:relative;height:100vh;height:100svh;min-height:560px;overflow:hidden;background:#d9bfb4}#top .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 50%}
+#top .say{position:relative;padding:clamp(92px,15vh,168px) var(--pad) 0;display:grid;gap:clamp(16px,2.4vh,26px);justify-items:start}h1{font-size:clamp(44px,6.9vw,126px);max-width:9.2em}#top p{max-width:31em;font-size:1.12em;font-weight:500;color:#1b2f45}
+/* film */
+.scene{position:relative;background:var(--navy);color:#fff}.pin{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden}.pin canvas{position:absolute;inset:0;width:100%;height:100%;background:var(--bg,#0a1a2c) center/cover}
+.pin::after{content:"";position:absolute;inset:auto 0 0;height:62%;background:linear-gradient(transparent,rgba(4,11,20,.80));pointer-events:none}
+.cap{position:absolute;z-index:2;left:var(--pad);right:var(--pad);bottom:clamp(40px,8.5vh,96px);display:grid;gap:14px;justify-items:start;max-width:min(680px,90vw);opacity:0;transform:translateY(22px);transition:opacity .45s,transform .6s cubic-bezier(.2,.7,.2,1);visibility:hidden}.cap.in{opacity:1;transform:none;visibility:visible}
+.cap h2{font-size:clamp(32px,4.3vw,74px)}.cap p{font-size:1.1em;max-width:33em;color:#e8f0f2}.cap.r{left:auto;text-align:right;justify-items:end}
+.fly{height:850vh}.cut{height:480vh;background:var(--deep)}
+/* plain pages */
+.page{padding:clamp(84px,11vw,190px) var(--pad);background:var(--dome);position:relative}.dark{background:var(--navy);color:#fff}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(36px,7vw,130px);align-items:end}.two>div:last-child,.col{display:grid;gap:22px;justify-items:start}.lead{font-size:1.24em;line-height:1.46}
+.app{display:flex;align-items:center;gap:16px;font:600 clamp(20px,1.6vw,26px)/1 Saira,sans-serif;margin-bottom:26px}.app img{width:56px;height:56px;border-radius:13px}
+.reel{display:flex;gap:clamp(14px,1.6vw,28px);overflow-x:auto;scroll-snap-type:x mandatory;margin:clamp(48px,6vw,100px) calc(var(--pad)*-1) 0;padding:0 var(--pad) 22px;scroll-padding-left:var(--pad);scrollbar-color:var(--soft) transparent;scrollbar-width:thin}.reel figure{flex:none;width:min(1010px,80vw);margin:0;scroll-snap-align:start}.reel img{width:100%;height:auto;aspect-ratio:900/405;object-fit:contain;border-radius:6px;background:#071220}figcaption{margin-top:14px;max-width:36em}figcaption b{font:600 1.16em Saira,sans-serif;display:block}
+.facts{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:30px clamp(20px,4vw,70px);margin:clamp(56px,7vw,120px) 0 0}.facts dt{font:560 clamp(46px,6.6vw,118px)/.95 Saira,sans-serif;letter-spacing:-.035em;white-space:nowrap}.facts dd{margin:12px 0 0;max-width:13em}
+/* her lights */
+#lights{position:relative;height:100vh;height:100svh;min-height:640px;background:#0a1626;color:#fff;overflow:hidden}#lights canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y;background:url(film/lights.webp) center/cover}#lights.held canvas{cursor:grabbing}#lights .t{position:absolute;left:var(--pad);top:clamp(92px,13vh,150px);pointer-events:none;display:grid;gap:12px;max-width:min(860px,88vw)}
+#lights .t p{font-size:1.1em;max-width:30em}.read{position:absolute;left:0;right:0;bottom:0;padding:70px var(--pad) clamp(26px,4.6vh,48px);display:grid;grid-template-columns:auto minmax(0,1fr) minmax(200px,340px);gap:18px clamp(24px,4vw,70px);align-items:center;background:linear-gradient(transparent,rgba(3,9,17,.88) 55%);pointer-events:none}.read input{pointer-events:auto}
+.read h3{margin-bottom:8px}.read [data-k=g] h3{color:#4df0a0}.read [data-k=r] h3{color:#ff8571}.read p{max-width:42em;min-height:4.7em}.rose{width:104px;height:104px}.read label{display:grid;gap:8px;font-weight:600}input[type=range]{width:100%;height:36px;accent-color:var(--mint);cursor:pointer;margin:0}#needle{transform-origin:60px 60px}
+.horn{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(30px,7vw,130px);align-items:center}.keys{display:flex;flex-wrap:wrap;gap:10px}.keys button{min-height:58px;padding:0 20px;border-radius:4px;border:1.5px solid rgba(255,255,255,.4);background:none;color:inherit;font:650 1em "Source Sans",sans-serif;display:flex;align-items:center;gap:12px;cursor:pointer}.keys button:hover,.keys .on{border-color:var(--mint);color:var(--mint)}.keys i{display:inline-flex;gap:5px}.keys i::before{content:"";width:calc(var(--n)*13px - 5px);height:8px;background:repeating-linear-gradient(90deg,currentColor 0 8px,transparent 8px 13px)}.keys i.long::before{width:44px;background:currentColor}#st{font:560 clamp(21px,1.9vw,31px)/1.25 Saira,sans-serif;min-height:2.6em;margin-top:26px}
+/* chart */
+#chart{margin-top:clamp(48px,6vw,100px);display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,350px);background:#fff;border-radius:6px;overflow:hidden}#chart svg{width:100%;height:100%;min-height:340px;background:#cfe3ee}.side{padding:clamp(24px,2.6vw,42px);display:grid;gap:18px;align-content:center}.side .big{font-size:clamp(60px,6.4vw,108px);color:var(--teal);font-variant-numeric:tabular-nums}.bad .side .big{color:var(--boot)}.track{height:8px;background:#dfe4e3;border-radius:4px;overflow:hidden}#bar{height:100%;background:var(--teal);transform-origin:0 50%}.bad #bar{background:var(--boot)}.side p{min-height:4.7em}
+.list{list-style:none;padding:0;margin:0;width:100%}.list li{padding:17px 0;border-top:1px solid var(--line)}.dark .list li{border-color:rgba(255,255,255,.22)}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(40px,8vw,150px);align-items:center}.duo>*{min-width:0}.duo .ph{width:min(340px,70vw);height:auto;border-radius:38px;border:9px solid #05101b;justify-self:center}.shot{width:100%;height:auto;border-radius:6px}
+#about .big{font-size:clamp(44px,8.6vw,158px);line-height:.95}.role{font:560 1.25em Saira,sans-serif;color:var(--teal)}#about .two{margin-top:clamp(36px,5vw,84px);align-items:start}
+details{width:100%;border-top:1px solid rgba(255,255,255,.24)}details:last-child{border-bottom:1px solid rgba(255,255,255,.24)}summary{cursor:pointer;list-style:none;padding:20px 44px 20px 0;font:560 clamp(19px,1.45vw,24px)/1.3 Saira,sans-serif;position:relative}summary::-webkit-details-marker{display:none}summary::after{content:"";position:absolute;right:8px;top:1.55em;width:11px;height:11px;border:solid var(--mint);border-width:0 2px 2px 0;transform:translateY(-6px) rotate(45deg);transition:transform .2s}details[open] summary::after{transform:rotate(225deg)}details p{padding:0 44px 24px 0;max-width:44em}
+#end{position:relative;min-height:132svh;display:flex;flex-direction:column;justify-content:space-between;gap:60px;padding:clamp(100px,17vh,190px) var(--pad) 30px;color:#fff;background:#131d2c url(film/end.webp) center/cover}#end::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(6,12,22,.45),transparent 40%,transparent 62%,rgba(6,12,22,.85))}#end>*{position:relative}#end .col{max-width:900px}.small{font-size:.86em;line-height:1.5;max-width:70em;color:#dbe5ea}
+.js .up{opacity:0;transform:translateY(30px);transition:opacity .8s,transform .9s cubic-bezier(.2,.7,.2,1)}.js .up.seen{opacity:1;transform:none}
+@media(max-width:860px){header{padding-block:4px;gap:12px}nav{font-size:15px;gap:14px;white-space:nowrap}.brand{font-size:16px}nav a:nth-child(3),nav a:nth-child(4){display:none}.two,.duo,.horn,#chart{grid-template-columns:minmax(0,1fr)}
+#top .bg{object-position:74% 50%}#top .say{padding-top:96px}
+.pin{display:block}.pin canvas{height:64%}.pin::after{height:auto;top:44%;background:linear-gradient(transparent,var(--navy) 34%)}.cut .pin::after{background:linear-gradient(transparent,var(--deep) 34%)}.cap,.cap.r{bottom:auto;top:59%;left:var(--pad);right:var(--pad);text-align:left;justify-items:start;gap:10px}.cap h2{font-size:clamp(29px,8.4vw,44px)}.cap p{font-size:1em}.fly{height:720vh}.cut{height:420vh}
+.reel figure{width:86vw}.facts{grid-template-columns:1fr 1fr}
+#lights canvas{height:66%}#lights .t{top:80px}.read{grid-template-columns:auto minmax(0,1fr);padding-top:120px;background:linear-gradient(transparent,#07111d 30%)}.read label{grid-column:1/-1;order:-1}.rose{width:74px;height:74px;align-self:start}.read p{min-height:8em;font-size:.97em}.side p{min-height:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .up,.cap{transition:none;transform:none}}
+@media print{.cap{position:static;opacity:1}}
 </style>
 </head>
-<body>
-<canvas id="sea" aria-hidden="true"></canvas>
-<header><a class="brand" href="#top" aria-label="Cadetship, top of the page"><img src="img/emblem.webp" alt="" width="520" height="295"><img src="img/word.webp" alt="Cadetship" width="700" height="61"></a>
-<nav aria-label="Main"><a href="#vision">Vision</a><a href="#apps">Apps</a><a href="#about">About</a></nav></header>
+<body><script>document.documentElement.classList.add('js');addEventListener('error',e=>{if(!e.target||e.target===window)document.documentElement.classList.remove('js')})</script><a class="skip" href="#rules">Skip to the apps</a>
+<header data-on="light"><a class="brand" href="#top">CADETSHIP</a><nav aria-label="Main"><a href="#rules">Rules of the Road</a><a href="#truefix">TrueFix</a><a href="#indecks">Indecks</a><a href="#about">About</a></nav></header>
 <main>
-<section id="top" data-k><div class="copy rise">
-<h1>Apps for the officer of the watch</h1>
-<p>Three tools from a serving navigating officer: one to practise the collision regulations, one to question the ship's position, one to be ready when the inspector boards.</p>
-<div class="acts"><a class="btn" href="#apps">See the apps</a><a class="btn ghost" href="#vision">Why they exist</a></div>
+<section id="top" data-tone="light"><video class="bg" id="loop" poster="film/hero.webp" muted loop playsinline autoplay preload="auto" aria-hidden="true" tabindex="-1"></video>
+<div class="say"><h1>Apps for the officer of the watch</h1><p>Practise the collision regulations. Question the ship's position. Be ready when the inspector boards. Made by a serving Third Officer.</p><div class="acts"><a class="btn" href="https://play.google.com/store/apps/details?id=com.rulesoftheroad.colreg"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.2v17.6c0 .8.9 1.3 1.6.9l14.6-8.8c.7-.4.7-1.4 0-1.8L6.6 2.3C5.9 1.9 5 2.4 5 3.2z"/></svg>Get Rules of the Road</a><a class="txt" href="#walk">Walk the ship</a></div></div></section>
+
+<section id="walk" class="scene fly" data-tone="dark" data-film="fly" data-n="200" data-focus="[[0,0.74],[0.12,0.8],[0.25,0.6],[0.4,0.55],[0.56,0.42],[0.72,0.3],[0.82,0.62],[1,0.5]]"><div class="pin"><canvas role="img" aria-label="A flight along an LNG carrier at sunrise, from the bow over the tanks and the manifold to the bridge, ending high above her"></canvas>
+<div class="cap" data-a=".15" data-b=".29"><h2>The anchor is down. Is she holding?</h2><p>TrueFix keeps the anchor watch, and tells you when the position itself has gone bad.</p><a class="txt" href="#truefix">See TrueFix</a></div>
+<div class="cap" data-a=".33" data-b=".43"><h2>Every station on board asks something of you</h2><p>Three apps, each begun from a question on a real watch.</p></div>
+<div class="cap" data-a=".48" data-b=".63"><h2>The inspector is at the manifold</h2><p>Indecks brings the notices and the likely questions together before the gangway goes down.</p><a class="txt" href="#indecks">See Indecks</a></div>
+<div class="cap" data-a=".73" data-b=".855"><h2>A light, fine on the bow. What is she doing?</h2><p>Up here you have minutes. Rules of the Road lets you make that decision a hundred times first.</p><a class="txt" href="#rules">See Rules of the Road</a></div>
+<div class="cap" data-a=".95" data-b="1"><h2>One ship. Three questions.</h2></div>
 </div></section>
 
-<section id="vision" class="right" data-k><div class="copy rise">
-<h2>Practice should come before the watch</h2>
-<p>A cadet can learn every Rule by heart and still meet the first crossing ship with no practice at all. The position on the chart can be wrong and look right. The circular that matters is on one website out of dozens.</p>
-<p>Cadetship wants every young officer, on any ship, to have good practice and honest information on the phone already in their pocket.</p>
-<dl class="vow"><div><dt>Works out of range of shore</dt><dd>What an officer needs at sea has to open at sea.</dd></div><div><dt>Says what it cannot do</dt><dd>These are aids. They never replace the lookout, the official text or approved equipment.</dd></div><div><dt>Begins on a real bridge</dt><dd>Each app starts from something that happens on watch.</dd></div></dl>
+<section id="rules" class="page" data-tone="light"><div class="app"><img src="img/ror-icon.webp" alt="" width="192" height="192">Rules of the Road</div>
+<div class="two"><h2 class="up">You have the con</h2><div class="up"><p class="lead">A bridge simulator on your phone. You relieve the watch, find the danger, act on it, and sail the encounter to its end. Then an examiner asks which Rule applied, down to the paragraph.</p><div class="acts"><a class="btn" href="https://play.google.com/store/apps/details?id=com.rulesoftheroad.colreg"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.2v17.6c0 .8.9 1.3 1.6.9l14.6-8.8c.7-.4.7-1.4 0-1.8L6.6 2.3C5.9 1.9 5 2.4 5 3.2z"/></svg>Get it on Google Play</a><span>Rules 1 to 5 are free</span></div></div></div>
+<div class="reel" tabindex="0" role="region" aria-label="Pictures from the simulator, scroll sideways"><figure><img src="img/g-brief.webp" alt="The briefing before a watch" width="900" height="405" loading="lazy"><figcaption><b>Take over</b>Your ship, the waters, the visibility, and what is already in sight.</figcaption></figure><figure><img src="img/g-bino.webp" alt="A vessel seen through binoculars" width="900" height="405" loading="lazy"><figcaption><b>Look out</b>By eye, binoculars, bridge wing and radar. What is she, and how is she heading?</figcaption></figure><figure><img src="img/ror-radar.webp" alt="The radar with tracked targets" width="900" height="405" loading="lazy"><figcaption><b>Plot</b>Closest point of approach, true and relative vectors, trial manoeuvre.</figcaption></figure><figure><img src="img/g-ecdis.webp" alt="The electronic chart with traffic" width="900" height="405" loading="lazy"><figcaption><b>Check your water</b>A bold alteration needs room. The chart shows whether you have it.</figcaption></figure><figure><img src="img/g-fog.webp" alt="The foredeck in fog" width="900" height="405" loading="lazy"><figcaption><b>Lose sight of everything</b>In fog no one is the stand-on vessel. Rule 19 takes over.</figcaption></figure><figure><img src="img/g-sunset.webp" alt="The foredeck at sunset" width="900" height="405" loading="lazy"><figcaption><b>Work through the light</b>Glare, dusk, full dark, rain and heavy weather.</figcaption></figure><figure><img src="img/g-mark.webp" alt="The examiner's marking" width="900" height="405" loading="lazy"><figcaption><b>Answer for it</b>What you did, when, and the paragraph that governed it.</figcaption></figure><figure><img src="img/g-casualty.webp" alt="A casualty file: Andrea Doria and Stockholm" width="900" height="405" loading="lazy"><figcaption><b>Learn from the record</b>Real collisions rebuilt from published accounts. Find the causes, then take the con.</figcaption></figure></div>
+<dl class="facts"><div><dt>235</dt><dd>hand-written situations</dd></div><div><dt>32</dt><dd>casualties rebuilt</dd></div><div><dt>28</dt><dd>ships to command, from coaster to very large crude carrier</dd></div><div><dt>1–41</dt><dd>a lesson for every Rule</dd></div></dl></section>
+
+<section id="lights" data-tone="dark"><canvas role="img" aria-label="The ship at night, seen from the bearing you choose"></canvas><div class="t"><h2>How is she heading?</h2><p>At night her lights are all you have. Drag to go round her.</p></div>
+<div class="read"><svg class="rose" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 60 60 8A52 52 0 0 1 108.040 79.900Z" fill="#2fd98c" opacity=".55"/><path d="M60 60 60 8A52 52 0 0 0 11.960 79.900Z" fill="#ff5a45" opacity=".55"/><path d="M60 60 11.960 79.900A52 52 0 0 0 108.040 79.900Z" fill="#fff" opacity=".22"/><path d="M60 26c7 9 8 18 8 28v30H52V54c0-10 1-19 8-28z" fill="#eef3f3"/><g id="needle"><circle cx="60" cy="8" r="6.500" fill="#fff" stroke="#07111d" stroke-width="2"/></g></svg>
+<div aria-live="polite"><h3 id="ln"></h3><p id="lt"></p></div><label>Your bearing from her bow<input type="range" id="brg" min="-180" max="180" step="5" value="40"></label></div></section>
+
+<section class="page dark" data-tone="dark"><div class="horn"><div class="col up"><h2>Say it with the whistle</h2><p class="lead">Signals from Rules 34 and 35, in the low note of a ship over 200 metres. These buttons play sound.</p></div>
+<div class="up"><div class="keys"><button data-sig="one"><i style="--n:1"></i>1 short</button><button data-sig="two"><i style="--n:2"></i>2 short</button><button data-sig="three"><i style="--n:3"></i>3 short</button><button data-sig="five"><i style="--n:5"></i>5 short</button><button data-sig="fog"><i class="long"></i>1 prolonged</button></div><p id="st" aria-live="polite">What would you sound?</p></div></div></section>
+
+<section id="inside" class="scene cut" data-tone="dark" data-film="cut" data-n="96" data-focus="[[0,0.5],[0.5,0.55],[0.7,0.45],[1,0.5]]"><div class="pin"><canvas role="img" aria-label="The LNG carrier opened along her centre line, showing four spherical tanks, one of them cut in half"></canvas>
+<div class="cap" data-a="0" data-b=".10"><h2>What she carries</h2><p>The ship in our emblem is a spherical-tank LNG carrier, 288 metres long. Open her up.</p></div>
+<div class="cap" data-a=".20" data-b=".46"><h2>Four spheres, 42 metres across</h2><p>The white domes are only weather covers. Under each stands an insulated aluminium sphere, held at its equator by a steel skirt so that it can shrink as it cools.</p></div>
+<div class="cap" data-a=".62" data-b=".80"><h2>Gas at minus 162 degrees</h2><p>Cooled that far, natural gas becomes a liquid with about one six-hundredth of its volume.</p></div>
+<div class="cap" data-a=".88" data-b="1"><h2>One way in, one way out</h2><p>Every pipe goes through the top. The pumps stand at the foot of the tower, in the liquid, so there is no opening below its surface.</p></div>
 </div></section>
 
-<section id="apps" data-k><div class="app">
-<div class="copy rise"><div class="name"><img src="img/ror-icon.webp" alt="" width="192" height="192"><h2>Rules of the Road</h2></div>
-<p class="lead">You have the con. Now use the COLREGs.</p>
-<p>A bridge simulator on your phone. Keep the lookout, plot on radar, alter course or hold on, then answer to an examiner who names the Rule and the paragraph.</p>
-<ul class="facts"><li>A lesson for every Rule, then practice on the bridge</li><li>Night, fog, heavy weather and traffic</li><li>32 casualties rebuilt, from Andrea Doria to Sanchi</li></ul>
-<div class="acts"><a class="btn" href="https://play.google.com/store/apps/details?id=com.rulesoftheroad.colreg"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.2v17.6c0 .8.9 1.3 1.6.9l14.6-8.8c.7-.4.7-1.4 0-1.8L6.6 2.3C5.9 1.900 5 2.400 5 3.2z"/></svg>Get it on Google Play</a></div></div>
-<div class="shots"><img class="a" src="img/ror-bridge.webp" alt="The simulator's bridge view, looking ahead over the foredeck with a ship on the bow" width="1400" height="630" loading="lazy"><img class="b" src="img/ror-radar.webp" alt="The simulator's radar with tracked targets" width="1000" height="450" loading="lazy"></div>
-</div></section>
+<section id="truefix" class="page" data-tone="light"><div class="app"><img src="img/truefix-icon.webp" alt="" width="192" height="192">TrueFix</div>
+<div class="two"><h2 class="up">Do you believe the position?</h2><div class="up"><p class="lead">Satellite signals are faint. A small transmitter can drown them, or replace them with false ones. TrueFix watches the signals themselves and gives the fix a confidence.</p><div class="acts"><a class="btn" href="https://play.google.com/store/apps/details?id=com.cadetship.portablegnss"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.2v17.6c0 .8.9 1.3 1.6.9l14.6-8.8c.7-.4.7-1.4 0-1.8L6.6 2.3C5.9 1.9 5 2.4 5 3.2z"/></svg>Get it on Google Play</a><a class="txt" href="https://thetruefix.in">thetruefix.in</a></div></div></div>
+<div id="chart" class="up"><svg viewBox="0 0 900 520" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A chart with the ship on her track and the position from the receiver"><path d="M0 0H900V84C800 120 742 60 640 96S470 60 392 104 210 150 150 118 40 160 0 150Z" fill="#a9cfe3"/><path d="M0 0H900V34C820 66 748 22 650 48S486 22 404 58 214 96 160 70 50 104 0 92Z" fill="#f0dfa8" stroke="#6d6a55" stroke-width="1.500"/><path d="M610 520c10-70 90-104 170-92s90 40 120 34v58Z" fill="#a9cfe3"/><path d="M690 520c12-34 62-52 110-44s62 26 100 22v22Z" fill="#f0dfa8" stroke="#6d6a55" stroke-width="1.500"/><g stroke="#7fa6ba" stroke-width=".8" opacity=".6"><path d="M0 200H900M0 330H900M0 460H900M180 0V520M400 0V520M620 0V520M820 0V520"/></g><g fill="#45687a" font-family="Source Sans" font-size="15"><text x="90" y="250">42</text><text x="260" y="300">51</text><text x="470" y="250">38</text><text x="700" y="290">27</text><text x="330" y="440">64</text><text x="560" y="400">46</text><text x="800" y="180">19</text><text x="120" y="400">58</text></g><path id="route" d="M20 452C200 430 300 380 440 356S700 330 880 236" fill="none" stroke="#b0321c" stroke-width="2" stroke-dasharray="10 7"/><polyline id="ghost" fill="none" stroke="#b0321c" stroke-width="2.500"/><g id="own"><path d="M34 0 22 9H-26V-9H22Z" fill="#0d2036"/></g><g id="fix" fill="none" stroke="#b0321c" stroke-width="3"><circle r="17"/><path d="M-26 0H-9M9 0H26M0-26V-9M0 9V26"/></g></svg>
+<div class="side"><h3>Confidence in the fix</h3><div class="big" id="conf">96%</div><div class="track"><div id="bar"></div></div><p id="jt" aria-live="polite">The position and the ship agree.</p><button class="btn" id="jam" aria-pressed="false">Send a false signal</button></div></div>
+<div class="duo" style="margin-top:clamp(56px,8vw,130px)"><img class="shot up" src="img/truefix-integrity.webp" alt="TrueFix showing: GNSS fix not reliable, confidence zero percent" width="788" height="584" loading="lazy"><ul class="list up"><li>Warns of jamming and false signals</li><li>Keeps a dead reckoning when the fix is lost</li><li>Bridge display, anchor watch and man overboard</li><li>An independent check, never the primary means of navigation</li></ul></div></section>
 
-<section id="truefix" data-k><div class="app">
-<div class="copy rise"><div class="name"><img src="img/truefix-icon.webp" alt="" width="192" height="192"><h2>TrueFix</h2></div>
-<p class="lead">Know when not to believe the position.</p>
-<p>Satellite positions can be jammed or faked. TrueFix watches the signals themselves, gives the fix a confidence, and warns you when it should not be trusted.</p>
-<ul class="facts"><li>Integrity and interference monitoring</li><li>Dead reckoning when the fix is lost</li><li>Bridge display, anchor watch and man overboard</li></ul>
-<div class="acts"><a class="btn" href="https://play.google.com/store/apps/details?id=com.cadetship.portablegnss"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.2v17.6c0 .8.9 1.3 1.6.9l14.6-8.8c.7-.4.7-1.4 0-1.8L6.6 2.3C5.9 1.900 5 2.400 5 3.2z"/></svg>Get it on Google Play</a><a class="btn ghost" href="https://thetruefix.in">thetruefix.in</a></div></div>
-<div class="shots one"><img class="a" src="img/truefix-integrity.webp" alt="TrueFix showing: GNSS fix not reliable, confidence zero percent" width="788" height="584" loading="lazy"></div>
-</div></section>
+<section id="indecks" class="page dark" data-tone="dark"><div class="duo"><div class="col up"><div class="app" style="margin:0"><img src="img/indecks-icon.webp" alt="" width="192" height="192">Indecks: Sea News</div><h2>What changed this week?</h2><p class="lead">The circular that matters is on one website out of dozens. Indecks reads them for you, and sets the preparation for SIRE 2.0 and Port State Control beside them.</p><ul class="list"><li>New official notices, by authority and class society</li><li>Inspection checklists and questions</li><li>Rest hours and other tools for daily use</li></ul><span class="btn off">Coming to Google Play</span></div><img class="ph up" src="img/indecks-home.webp" alt="The Indecks home screen with the day's notices by authority" width="620" height="1378" loading="lazy"></div></section>
 
-<section id="indecks" data-k><div class="app flip">
-<div class="copy rise"><div class="name"><img src="img/indecks-icon.webp" alt="" width="192" height="192"><h2>Indecks: Sea News</h2></div>
-<p class="lead">What changed this week, and what the inspector will ask.</p>
-<p>Circulars and notices from maritime authorities and class societies in one place, with preparation for SIRE 2.0 and Port State Control beside them.</p>
-<ul class="facts"><li>New official notices, by authority</li><li>Inspection checklists and questions</li><li>Rest hours and other tools for daily use</li></ul>
-<div class="acts"><span class="btn ghost" style="cursor:default">Coming to Google Play</span></div></div>
-<div class="shots phone"><img class="a" src="img/indecks-home.webp" alt="The Indecks home screen with today's notices by authority" width="620" height="1378" loading="lazy"></div>
-</div></section>
+<section id="about" class="page" data-tone="light"><h2 class="big up">Abhishek Shantaram Patel</h2><div class="two"><p class="role up">Third Officer.<br>Founder of Cadetship.</p><div class="up"><p class="lead">Abhishek stands a navigational watch, and builds software for the people who stand the next one.</p><p>The apps come from three gaps found at sea: Rules learned by heart but never practised, a position with no way to question it, and notices scattered over dozens of websites.</p><p>Cadetship is named after the time every officer starts from. Its aim is plain: every young officer, on any ship, should have good practice and honest information on the phone already in their pocket.</p><a class="btn" href="mailto:008abhishekpatel@gmail.com">Write to Abhishek</a></div></div></section>
 
-<section id="about" data-k><div class="copy rise">
-<h2>Abhishek Shantaram Patel</h2>
-<p class="role">Third Officer. Founder of Cadetship.</p>
-<p>Abhishek is a serving navigating officer who builds software for the job. The apps come from real watches on real ships, and from three gaps found there: Rules learned but never practised, a position with no way to question it, and notices scattered across dozens of websites.</p>
-<p>Cadetship is named after the time every officer starts from. It is made for the people in it now, and for the junior officers just out of it.</p>
-<div class="acts"><a class="btn" href="mailto:008abhishekpatel@gmail.com">Write to Abhishek</a></div>
-</div></section>
+<section id="faq" class="page dark" data-tone="dark"><div class="two" style="align-items:start"><h2 class="up">Before you ask</h2><div style="display:block"><details open><summary>Do the apps work at sea without a connection?</summary><p>Rules of the Road needs a Google sign-in once. After that the lessons and the simulator run offline, and a paid plan is confirmed online from time to time. TrueFix reads the satellites directly through the phone.</p></details><details><summary>What does Rules of the Road cost?</summary><p>Rules 1 to 5 are free. The full app is ₹199 for one month or ₹499 for three months, through Google Play. Prices in other countries are shown there.</p></details><details><summary>Is any of this approved by a maritime authority?</summary><p>No. The apps are for training and support. They do not replace approved courses, type-approved equipment, the official text of the Rules or a proper lookout.</p></details><details><summary>Can I use TrueFix to navigate?</summary><p>Not as the primary means of navigation. Use it as an independent check on a position you already have, and as a warning that something may be wrong with it.</p></details><details><summary>Is there a version for iPhone?</summary><p>Not at present. The apps are for Android phones.</p></details><details><summary>Can my academy or company use it for a class?</summary><p>Yes. Situations can be written in the app and shared as a file. Write to Abhishek to talk about a trial or about access for instructors.</p></details></div></div></section>
 
-<section id="end" data-k><div class="copy last rise">
-<h2>Fair winds, and a good lookout</h2>
-<p>Questions, corrections and ideas from the bridge are welcome.</p>
-<div class="acts"><a class="btn" href="https://play.google.com/store/apps/details?id=com.rulesoftheroad.colreg">Rules of the Road</a><a class="btn ghost" href="https://play.google.com/store/apps/details?id=com.cadetship.portablegnss">TrueFix</a><a class="btn ghost" href="mailto:008abhishekpatel@gmail.com">Email</a></div></div>
+<section id="end" data-tone="dark"><div class="col"><h2>Fair winds, and a good lookout</h2><div class="acts dark" style="background:none"><a class="btn" href="https://play.google.com/store/apps/details?id=com.rulesoftheroad.colreg">Rules of the Road</a><a class="btn" href="https://play.google.com/store/apps/details?id=com.cadetship.portablegnss">TrueFix</a><a class="txt" href="mailto:008abhishekpatel@gmail.com">Email</a></div></div>
 <p class="small">© 2026 Cadetship. The apps are training and support aids. They are not approved by or connected with any maritime authority and must not be used as the primary means of navigation. Google Play is a trademark of Google LLC.</p></section>
 </main>
-<script type="module" src="site.js"></script>
+<script src="film.js?v=5" defer></script>
 </body></html>
