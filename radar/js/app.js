@@ -28,7 +28,7 @@
       this.w = new R.World();
       const saved = LS.get('xsdar-st', {});
       this.st = Object.assign(R.defaultStation(), saved);
-      for (const k of TRANSIENT) this.st[k] = R.defaultStation()[k];
+      for (const k of TRANSIENT) this.st[k] = R.defaultStation()[k]; this.st.tuneAuto = true;
       this.prog = LS.get('xsdar-prog', { ex: {}, lessons: {}, daily: {}, name: '' });
       this.al = new R.Alarms();
       this.trk = new R.Tracker(this.w, this.st, this.al);
@@ -74,6 +74,7 @@
       opt = opt || {}; clearInterval(this._gl); clearTimeout(this._ff);
       if (opt.lesson) { this.keep = this.keep || this.prefs(); const d = R.defaultStation(); for (const k in d) if (k !== 'sound') this.st[k] = d[k]; for (const m of [...this.st.ebl, ...this.st.vrm]) m.on = false; }
       else if (this.keep) { Object.assign(this.st, this.keep); this.keep = null; this.ui.applyPalette(); }
+      if (R.rigFix) R.rigFix(this); Object.assign(this.w.faults, { radarFail: false, magnetron: 1, trCell: false, scanStop: false, freeze: false, gyroFail: false });
       this.w.load(scn);
       this.scn = scn;
       this.trk.reset(); this.al.m.clear(); this.al.changed = true; this.assess.reset();
@@ -91,7 +92,7 @@
     }
     startLesson(id) {
       const L = R.lessonById(id); if (!L) return;
-      const scn = L.scn(); scn.id = 'lesson-' + id;
+      const scn = Object.assign({}, L.scn(), { id: 'lesson-' + id }); // a copy: exercises are shared
       this.load(scn, { lesson: L });
       Object.assign(this.st, L.st || {});
       if (this.st.tx) this.st.warm = 0;
@@ -176,7 +177,7 @@
       const s = T.steps[T.i];
       el.hidden = false;
       el.innerHTML = `<h6><span>${R.esc(T.title)}</span><span>${T.i + 1} / ${T.steps.length} <button data-a="tclose" title="Hide">✕</button></span></h6>
-        ${s.t ? `<div class="st">${R.esc(s.t)}</div>` : ''}<div class="d">${s.d}</div>
+        ${s.t ? `<div class="st">${R.esc(s.t)}</div>` : ''}<div class="${s.fig ? 'fd' : ''}">${s.fig ? R.figCard(R.termById(s.fig)) : ''}<div class="d">${s.d}</div></div>
         <div class="nav">${T.done[T.i] ? '<span class="ok">✓ Done</span>' : s.chk ? '<span class="todo">Waiting for you…</span>' : '<span></span>'}
           ${s.hl ? '<button data-a="tshow">Show me</button>' : ''}<button data-a="tprev" ${T.i ? '' : 'disabled'}>◀</button><button data-a="tnext">${T.i === T.steps.length - 1 ? 'Finish' : 'Next ▶'}</button></div>
         <div class="dots">${T.steps.map((_, i) => `<i class="${T.done[i] ? 'done' : ''} ${i === T.i ? 'cur' : ''}"></i>`).join('')}</div>`;
@@ -207,7 +208,7 @@ flashHint(sel) { const e = $$(sel).find((x) => x.closest('#scr')) || $(sel); if 
     showHelp(k) {
       const h = R.HELP[k]; if (!h) return;
       const L = h.lesson && R.lessonById(h.lesson);
-      this.ui.modal(h.n, `<div class="hcard"><div class="k"><b>What it does</b><span>${R.esc(h.what)}</span>${h.use ? `<b>How to use it</b><span>${R.esc(h.use)}</span>` : ''}${h.tip ? `<b>Tip</b><span>${R.esc(h.tip)}</span>` : ''}${h.imo ? `<b>Standard</b><span>${R.esc(h.imo)}</span>` : ''}</div>
+      this.ui.modal(h.n, `<div class="hcard">${R.termFor(k) ? `<div class="hfig">${R.figCard(R.termById(R.termFor(k)))}<button data-a="term" data-n="${R.termFor(k)}">More about: ${R.esc(R.termById(R.termFor(k)).n)}</button></div>` : ''}<div class="k"><b>What it does</b><span>${R.esc(h.what)}</span>${h.use ? `<b>How to use it</b><span>${R.esc(h.use)}</span>` : ''}${h.tip ? `<b>Tip</b><span>${R.esc(h.tip)}</span>` : ''}${h.imo ? `<b>Standard</b><span>${R.esc(h.imo)}</span>` : ''}</div>
         ${L ? `<p style="margin-top:14px"><button class="on" data-a="startLesson" data-n="${L.id}">▶ Show me — live lesson: ${R.esc(L.n)}</button></p>` : ''}</div>`);
     }
 
@@ -275,7 +276,7 @@ flashHint(sel) { const e = $$(sel).find((x) => x.closest('#scr')) || $(sel); if 
     }
     academyDialog() {
       const D = this.prog.lessons, card = (l, go) => `<div class="card"><b>${R.esc(l.n)}</b><div class="meta">${D[l.id] ? '<span class="tag ok">Done</span>' : ''}<span class="tag">${l.steps.length} steps</span></div><p>${R.esc(l.sum)}</p><button class="${D[l.id] ? '' : 'on'}" data-a="startLesson" data-n="${l.id}">${D[l.id] ? 'Again' : go}</button></div>`, n = (a) => a.filter((l) => D[l.id]).length, A = R.LESSONS.slice(0, 19), B = R.LESSONS.slice(19);
-      this.ui.modal('Radar Academy', `<p>First watch a tutorial: the radar plays and explains itself. Then learn each control by using it. Then put them to work at sea.${n(R.LESSONS) === R.LESSONS.length ? ' <button data-a="cert" data-n="academy">Get your certificate</button>' : ''}</p>
+      this.ui.modal('Radar Academy', `<p>First watch a tutorial: the radar plays and explains itself. Then learn each control by using it. Then put them to work at sea.</p><p><button data-a="terms" class="on">Radar explained: every term, with pictures</button> <button data-a="rig" class="on">Inside the radar: a working model</button>${n(R.LESSONS) === R.LESSONS.length ? ' <button data-a="cert" data-n="academy">Get your certificate</button>' : ''}</p>
         <h3>Tutorials: what it means <small>${n(R.TUTORIALS)} of ${R.TUTORIALS.length} seen</small></h3><div class="cards">${R.TUTORIALS.map((l) => card(l, 'Watch')).join('')}</div>
         <h3>Lessons: every control <small>${n(A)} of ${A.length} done</small></h3><div class="cards">${A.map((l) => card(l, 'Start')).join('')}</div>
         <h3>Lessons: at sea <small>${n(B)} of ${B.length} done</small></h3><div class="cards">${B.map((l) => card(l, 'Start')).join('')}</div>`, true);

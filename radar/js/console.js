@@ -237,6 +237,7 @@
       case 'acqmode': st.pending = null; st.active = null; this.toast('Click an echo to acquire it, or a symbol to read its data'); break;
       case 'eblrel': { const h = w.sensors().hdg; for (const e of st.ebl) { e.brg = +R.w360(e.brg + (e.rel ? h : -h)).toFixed(1); e.rel = !e.rel; } break; }
       case 'sound': st.sound = !st.sound; R.audio.on = st.sound; this.toast('Buzzer ' + (st.sound ? 'on' : 'off')); break;
+      case 'terms': this.termsDialog(); return; case 'term': this.termPage(n); return; case 'rig': R.rigDialog(this); return;
       case 'radartab': this.showTab(this.isPhone ? 'ctl' : 'ppi2'); break;
       case 'assess': this.closeModal(); this.app.exam.draw(); this.showTab('assess'); break;
       case 'contab': this.showTab('con'); break;
@@ -256,6 +257,7 @@
   U.sysMenu = function () {
     this.modal('Training', `<div class="cards">
       <div class="card"><b>Radar Academy</b><p>${R.TUTORIALS.length} tutorials to watch and ${R.LESSONS.length} hands-on lessons. Start here if the radar is new to you.</p>${b('academy', 'Open lessons', 'class="on"')}</div>
+      <div class="card"><b>Radar explained</b><p>${R.TERMS.length} terms with moving pictures: hardware, types, limits, every number and what it is for.</p><div class="grp">${b('terms', 'Open the chapters', 'class="on"')}${b('rig', 'Inside the radar')}</div></div>
       <div class="card"><b>Assessment</b><p>Endless questions and situations, kept as a record against the STCW radar and ARPA competence.</p>${b('assess', 'Assess me', 'class="on"')}</div>
       <div class="card"><b>Exercises</b><p>Head-on, crossing, overtaking, fog, traffic lanes, pilotage and search and rescue, each scored.</p>${b('exercises', 'Open library')}</div>
       <div class="card"><b>Daily challenge</b><p>The same new situation for everyone today.</p>${b('daily', "Take today's")}</div>

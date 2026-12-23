@@ -67,9 +67,9 @@
   const Phi = (x) => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), p = 0.3989423 * Math.exp((-x * x) / 2) * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
   R.detect = function (w, st, rp, obj) {
     const no = { ok: false, pd: 0, amp: 0 };
-    if (!st.tx || st.warm > 0 || w.faults.radarFail) return no;
+    if (!st.tx || st.warm > 0 || w.faults.radarFail || w.faults.scanStop || w.faults.freeze) return no;
     const o = w.own, dx = obj.x - o.x, dy = obj.y - o.y, rng = Math.hypot(dx, dy), pr = R.prop(w);
-    if (rng < 0.0216 || rng > 1.15 * pr * R.horizon(o.antennaH, obj.h || 4)) return no; // 40 m minimum range
+    if (rng < (w.faults.trCell ? 1.5 : 0.0216) || rng > 1.15 * pr * R.horizon(o.antennaH, obj.h || 4)) return no; // 40 m minimum range
     const brg = R.brg(dx, dy), q = R.rainPath(w, o.x, o.y, brg, rng), e = Math.exp(-rng / rp.Rc);
     const amp = R.objAmp(R.r80(obj, rp.sband, o.antennaH, pr), rng) * Math.exp(-rp.rainAtt * q.path) * R.blind(o, brg);
     const clutter = rp.seaA * e * (1 + 0.6 * Math.cos((brg - w.env.windDir) * R.D2R)) * 1.25 + q.level * rp.rainMul * (1 - rp.ftcK * 0.8);
@@ -331,6 +331,7 @@
         }
       }
       const live = this.tts.filter((t) => !t.lost).length, nact = [...this.ais.values()].filter((r) => r.act && !r.lost).length;
+      this.al.set('scan', !!w.faults.scanStop, 'ANTENNA NOT TURNING', 'alarm'); this.al.set('frz', !!w.faults.freeze, 'PICTURE FREEZE', 'alarm');
       this.al.set('ttfull', live >= 38, live >= 40 ? 'TT CAPACITY REACHED (40)' : 'TT CAPACITY 95 %', 'caution');
       this.al.set('aisfull', nact >= 38, 'AIS ACTIVATED CAPACITY 95 %', 'caution');
       const ref = st.refTT && this.tts.find((t) => t.num === st.refTT && !t.lost); if (st.refTT && !ref) { st.refTT = null; if (st.stab === 'REF') st.stab = 'SEA'; } this.ref = ref && ref.ready ? [ref.vx, ref.vy] : null;

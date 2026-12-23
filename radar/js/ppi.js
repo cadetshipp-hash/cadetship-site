@@ -170,8 +170,9 @@
       this.off = this.rot - (this.sens.hdg - o.hdg); // screen angle -> actual true bearing
     }
     paint(dt) {
+      const NA = this.NA, ft = this.w.faults; if (ft.freeze) return; // picture frozen
       this.prepare();
-      const NA = this.NA;
+      if (ft.scanStop) { for (let q = -2; q <= 2; q++) { const j = (this.spoke + q + NA) % NA; this.rawSpoke(j); } this.paintSpoke(this.spoke); return; } // antenna stopped: one bearing only
       if (this.fresh) { this.fresh = false; for (let j = 0; j < NA; j++) this.rawSpoke(j); for (let j = 0; j < NA; j++) this.paintSpoke(j); return; }
       const f = (NA * dt) / 2.5 + this.frac; let n = Math.floor(f); this.frac = f - n; n = Math.min(n, NA >> 1);
       for (; n > 0; n--) { this.spoke = (this.spoke + 1) % NA; if (!this.spoke) this.scan = (this.scan || 0) + 1; this.rawSpoke((this.spoke + this.half) % NA); this.paintSpoke(this.spoke); }
@@ -237,6 +238,7 @@
         for (let q = 0; q < 12; q++) put(s.rng + q * 0.64, s.rng + q * 0.64 + 0.1, g * 1.3);
       }
       let ema = 0; const { G, thr, Rc, stcK, ftcK } = rp, fk = 1 - Math.pow(0.82, 1);
+      if (w.faults.trCell) for (let i = 0, e = Math.min(nb, Math.ceil(1.5 / k)); i < e; i++) a[i] = 0; // receiver still shut
       for (let i = 0; i < nb; i++) {
         let v = a[i]; const n = Math.random(), n2 = n * n; v += 0.26 * n2 * n2 * n2 * n2;
         v /= 1 + stcK * Math.exp((-(i + 0.5) * k) / Rc);

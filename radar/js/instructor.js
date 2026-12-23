@@ -168,7 +168,7 @@
   $('#importEx').onclick = () => { const inp = R.el('input', { type: 'file', accept: '.json' }); inp.onchange = async () => { try { send({ op: 'load', scn: JSON.parse(await inp.files[0].text()) }); } catch (e) { toast('Not a valid exercise file'); } }; inp.click(); };
   $('#applyEnv').onclick = () => send({ op: 'env', props: { seaState: +$('#wSea').value, windDir: +$('#wDir').value, windSpd: +$('#wSpd').value, curDir: +$('#cDir').value, curSpd: +$('#cSpd').value, vis: $('#wVis').value, prop: $('#wProp').value } });
   $('#applyFlt').onclick = () => { const p = {}; $$('[data-f]').forEach((e) => { p[e.dataset.f] = e.type === 'checkbox' ? e.checked : +e.value; }); p.magnetron = R.clamp((p.magnetron || 100) / 100, 0.1, 1); send({ op: 'fault', props: p }); toast('Faults applied'); };
-  $('#clearFlt').onclick = () => send({ op: 'fault', props: { gyroFail: false, gyroErr: 0, gpsFail: false, logFail: false, aisFail: false, magnetron: 1, radarFail: false, interference: false } });
+  $('#clearFlt').onclick = () => send({ op: 'fault', props: { gyroFail: false, gyroErr: 0, gpsFail: false, logFail: false, aisFail: false, magnetron: 1, radarFail: false, interference: false, scanStop: false, freeze: false, trCell: false } });
   $('#reqDebrief').onclick = () => bc && bc.postMessage({ type: 'debrief', to: I.cur });
 
   $('#addEnc').onclick = () => {
