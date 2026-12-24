@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DDeA8cX6vtYOZM4eF20yz+FnTM1vmmZhoVFqYAG5ZVA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sign in | Cadetship</title>
@@ -27,5 +28,5 @@
 <div class="alt"><button type="button" class="tx" id="out">Sign out</button><button type="button" class="tx" id="del">Delete account</button></div>
 <form id="df" class="pane" hidden><p>This deletes your account and your saved practice for good. If you use this e-mail address in the Rules of the Road app, that account goes too. A paid plan is cancelled in Google Play, not here.</p><label class="fld">Password<input id="dpw" type="password" autocomplete="current-password" required></label><button class="btn" id="dgo">Delete my account</button></form></div>
 </div></main>
-<script src="../account.js?v=3"></script><script src="page.js?v=3"></script>
+<script src="../account.js?v=4"></script><script src="page.js?v=4"></script>
 </body></html>
