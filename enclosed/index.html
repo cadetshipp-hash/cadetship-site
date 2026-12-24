@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Enclosed space entry simulator: test it, sign for it, go in, come out | Cadetship</title>
+<meta name="description" content="A free enclosed space entry simulator. Ventilate a tanker’s ballast tank, test the air, sign the permit, climb down with a torch and a live gas detector, and know when to leave. Runs in your browser.">
+<link rel="canonical" href="https://cadetship.in/enclosed/">
+<meta property="og:title" content="Go into the tank, and come out again"><meta property="og:description" content="Ventilate, test, sign, climb down with a torch and a live gas detector. A ray-traced ballast tank, free in your browser."><meta property="og:image" content="https://cadetship.in/enclosed/share.jpg?v=1"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b1512"><link rel="icon" href="../img/favicon.png" type="image/png"><link rel="stylesheet" href="enclosed.css?v=1">
+</head>
+<body class="menu">
+<main id="stage"><canvas id="view" tabindex="0" role="application" aria-label="The view around you. Drag, or use the arrow keys, to look. W walks to the marker nearest the middle. F is the torch. V shows or hides the officer."></canvas><canvas id="me" hidden aria-hidden="true"></canvas><div id="spots"></div><div id="skip" hidden><b></b><span></span></div></main>
+<header><a class="home" href="../" aria-label="Cadetship home"><img src="../img/emblem-s.webp" alt="" width="275" height="156"></a><p id="where"></p><output id="clk"></output><button id="torch" hidden aria-pressed="false">Torch</button><button id="eye" aria-pressed="true">Officer in view</button><button id="snd" aria-pressed="true" aria-label="Sound">Sound on</button></header>
+<div id="cap" role="log" aria-live="polite"></div>
+<div id="set" aria-label="Gas detector"><div id="rig"><img src="../gas/img/hand.webp?v=1" alt="" width="900" height="789"><img id="lamp" src="../gas/img/handlamp.webp?v=1" alt="" width="900" height="789"><div id="back"></div><canvas id="lcd" width="540" height="311" role="img" aria-label="Detector display"></canvas><div id="keys"></div></div><p id="co2"><span>Carbon dioxide meter</span><b>0.04 %</b></p></div>
+<aside id="side" aria-label="Work"></aside>
+<section id="menu"></section>
+<section id="end" hidden></section>
+<script src="../gas/gx.js?v=1"></script><script src="space.js?v=1"></script><script src="pano.js?v=1"></script><script src="officer.js?v=1"></script><script src="walk.js?v=1"></script>
+</body></html>
