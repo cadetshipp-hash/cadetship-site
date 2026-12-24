@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Under-keel and overhead clearance in 3D | Cadetship</title>
+<meta name="description" content="Solve under-keel and overhead clearance problems in 3D, with a tutorial for each one. Every word of under-keel and overhead clearance explained with a 3D model, then the whole calculation from the draft marks to the ECDIS contour. Change the heel, squat, tide and zone of confidence, and see what is left under the keel. Overhead clearance too.">
+<link rel="canonical" href="https://cadetship.in/ukc/"><meta name="theme-color" content="#071824">
+<meta property="og:title" content="What is left under the keel?"><meta property="og:description" content="Under-keel and overhead clearance, worked in 3D from the draft marks to the ECDIS contour."><meta property="og:image" content="https://cadetship.in/ukc/share.jpg">
+<link rel="icon" href="../img/favicon.png" type="image/png"><link rel="preload" href="../saira.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="ukc.css?v=7">
+<script src="../gate.js?v=1"></script>
+</head>
+<body>
+<header><a class="home" href="../" aria-label="Cadetship home"><img src="../img/emblem-s.webp" alt="" width="275" height="156"></a><h1>Clearance</h1><div class="mode seg" role="group" aria-label="Part"><button id="mx" aria-pressed="true">Exercises</button><button id="mw" aria-pressed="false">Words</button><button id="mc" aria-pressed="false">Steps</button><button id="mt" aria-pressed="false">Calculator</button></div><div class="clock"><output id="clk" for="hr"></output><input type="range" id="hr" min="0" max="23.75" step="0.25" aria-label="Time of day in the picture"><button id="now" class="tx">Now</button></div></header>
+<main>
+<section id="stage"><canvas id="view" aria-label="The ship, the water and the sea floor in 3D. Drag to look from another side."></canvas><canvas id="chart" hidden role="img" aria-label="The same sea floor as an ECDIS shows it"></canvas><div id="pic" hidden tabindex="0" aria-label="Chart. Scroll to look around."></div><p id="note" hidden>Chart: NOAA, 24 December 2026. Not for navigation.</p><svg id="ov" aria-hidden="true"></svg><div id="tags"></div><div id="views" role="group" aria-label="View"></div><div class="zoom"><button data-z=".8" aria-label="Closer">+</button><button data-z="1.25" aria-label="Farther">−</button></div><p id="cap" hidden></p><p id="load">Bringing the ship alongside</p></section>
+<aside id="side"><p id="more"><button class="tx" id="gw" aria-pressed="false">Why we calculate</button><button class="tx" id="gf" aria-pressed="false">All formulas</button></p><ol id="steps"></ol><div id="panel"></div><div id="nav"><button class="btn ln" id="back">Back</button><button class="btn" id="next">Next</button></div></aside>
+</main>
+<noscript><p style="padding:90px 20px">This programme needs JavaScript.</p></noscript>
+<script src="../account.js?v=3"></script><script src="ukc.js?v=11"></script>
+</body></html>
