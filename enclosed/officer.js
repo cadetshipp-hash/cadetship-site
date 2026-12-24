@@ -5,8 +5,8 @@
 const BASE='officer/',N=17,K=2*Math.tan(37*Math.PI/180);
 class Officer{
  constructor(cv){this.cv=cv;this.x=cv.getContext('2d');this.im={};this.on=true;this.op=0;this.key='';this.dx=0;this.y0=null;this.t=0}
- async open(){this.J=await(await fetch(BASE+'person.json?v=1')).json();const m=await this.get('day',0);this.cv.width=m.width;this.cv.height=m.height;return this}
- get(p,i){const k=p+i;return this.im[k]||(this.im[k]=new Promise((ok,no)=>{const m=new Image();m.onload=()=>{this.im[k].img=m;ok(m)};m.onerror=no;m.src=BASE+p+String(i).padStart(2,'0')+'.webp?v=1'}))}
+ async open(){this.J=await(await fetch(BASE+'person.json?v=2')).json();const m=await this.get('day',0);this.cv.width=m.width;this.cv.height=m.height;return this}
+ get(p,i){const k=p+i;return this.im[k]||(this.im[k]=new Promise((ok,no)=>{const m=new Image();m.onload=()=>{this.im[k].img=m;ok(m)};m.onerror=no;m.src=BASE+p+String(i).padStart(2,'0')+'.webp?v=2'}))}
  has(p,i){const e=this.im[p+i];return e&&e.img}
  /* the standing picture first, then the walk */
  warm(p){if(this[p])return;this[p]=1;this.get(p,0).then(async()=>{for(let i=1;i<N;i++)await this.get(p,i)}).catch(()=>{this[p]=0})}
