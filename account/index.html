@@ -8,13 +8,14 @@
 <meta name="description" content="Sign in to Cadetship to open the radar, the clearance trainer, the tank and the gas detectors, and to keep your practice on any computer or phone.">
 <link rel="canonical" href="https://cadetship.in/account/"><meta name="theme-color" content="#1d1147"><meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="../img/favicon.png" type="image/png"><link rel="preload" href="../saira.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../site.css?v=6">
+<link rel="stylesheet" href="../site.css?v=10">
 </head>
 <body data-account style="--ac:#cdbaff"><script>document.documentElement.style.setProperty('--bg','#1d1147')</script>
 <header><a class="brand" href="../" aria-label="Cadetship home"><img src="../img/emblem-s.webp" alt="" width="275" height="156"><img src="../img/word-s.webp" alt="" width="455" height="40"></a><nav aria-label="Main"><a href="../">Home</a></nav></header>
 <main class="acct"><div class="view"><div><h1 id="h" tabindex="-1">Sign in</h1><p id="mean" class="lead"></p></div></div>
 <div class="form"><noscript><p>Signing in needs JavaScript. The simulators need it too.</p></noscript>
 <form id="f" novalidate hidden>
+<div id="gBox"><button type="button" class="goog" id="goog"><svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button><p id="gNote" hidden></p><p class="or"><span>or use your e-mail</span></p></div>
 <label class="fld" id="nameF">Your name <small>Optional. Shown only to you.</small><input id="name" name="name" autocomplete="name" maxlength="60"></label>
 <label class="fld">E-mail address<input id="email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" required aria-describedby="msg"></label>
 <div class="fld" id="pwF"><label for="pw">Password</label><small id="pwH">At least 8 characters.</small><div class="pw"><input id="pw" name="password" type="password" maxlength="200" required aria-describedby="pwH msg"><button type="button" id="see" aria-label="Show password" aria-pressed="false">Show</button></div></div>
@@ -26,7 +27,7 @@
 <div class="pane wide" id="rec" hidden><h2>Open a simulator</h2><ul class="open"><li style="--c:#8ce9f0"><a href="../ukc/"><b>Clearance</b><span>Under the keel and overhead, in 3D</span></a></li><li style="--c:#8df0bd"><a href="../radar/"><b>Radar</b><span>Lessons, exercises and assessment</span></a></li><li style="--c:#ffb59b"><a href="../enclosed/"><b>Tank entry</b><span>Five cases on a tanker</span></a></li><li style="--c:#ffd98a"><a href="../gas/"><b>Gas detectors</b><span>Three sets, twenty-two lessons</span></a></li></ul>
 <h2>Your practice</h2><table class="rec"><tbody id="rows"></tbody></table><p class="msg" id="rmsg" role="status"></p>
 <div class="alt"><button type="button" class="tx" id="out">Sign out</button><button type="button" class="tx" id="del">Delete account</button></div>
-<form id="df" class="pane" hidden><p>This deletes your account and your saved practice for good. If you use this e-mail address in the Rules of the Road app, that account goes too. A paid plan is cancelled in Google Play, not here.</p><label class="fld">Password<input id="dpw" type="password" autocomplete="current-password" required></label><button class="btn" id="dgo">Delete my account</button></form></div>
+<form id="df" class="pane" hidden><p>This deletes your account and your saved practice for good. If you use this e-mail address in the Rules of the Road app, that account goes too. A paid plan is cancelled in Google Play, not here.</p><label class="fld" id="dpwF">Password<input id="dpw" type="password" autocomplete="current-password" required></label><button class="btn" id="dgo">Delete my account</button></form></div>
 </div></main>
-<script src="../account.js?v=4"></script><script src="page.js?v=4"></script>
+<script src="../account.js?v=5"></script><script src="page.js?v=5"></script>
 </body></html>
