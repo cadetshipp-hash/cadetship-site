@@ -159,5 +159,5 @@ class Buzzer{constructor(){this.vol=.5}
  run(g){if(this.hold&&performance.now()<this.hold){this.p&&(this.p.gain.value=.13);return}const s=g.sound;this.set(s.tone,g.state!=='off'&&g.pump)}}
 /* the CSS matrix that lays a w x h element on four corners */
 function quad(w,h,p){const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=p,dx1=x1-x2,dx2=x3-x2,sx=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,sy=y0-y1+y2-y3,D=dx1*dy2-dx2*dy1,g=(sx*dy2-dx2*sy)/D,k=(dx1*sy-sx*dy1)/D,a=x1-x0+g*x1,b=x3-x0+k*x3,d=y1-y0+g*y1,e=y3-y0+k*y3;return`matrix3d(${[a/w,d/w,0,g/w,b/h,e/h,0,k/h,0,0,1,0,x0,y0,0,1].map(v=>+v.toFixed(9)).join(',')})`}
-Object.assign(GX,{SP,AIR,LEL_VOL,BOOT,MENU,POINTS,Buzzer,quad});root.GX=GX;if(typeof module!=='undefined')module.exports=GX;
+Object.assign(GX,{SP,AIR,LEL_VOL,BOOT,MENU,POINTS,Buzzer,quad,seg7,seg14});root.GX=GX;if(typeof module!=='undefined')module.exports=GX;
 })(typeof window!=='undefined'?window:globalThis);
