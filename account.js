@@ -1,5 +1,6 @@
 // Accounts for cadetship.in. Passwords go straight to Google Firebase over HTTPS and are never kept by this site.
 // The practice record: what the simulators save in the browser, merged with the copy in the account.
+if(top!==self&&document.body.hasAttribute('data-account'))document.documentElement.style.display='none'; /* the sign-in page is never shown inside someone else's page */
 window.ACCT=(()=>{
 const KEY='AIzaSyARwOUTFxIAktynkuV3gHSw8nf_7BYYS5M',PROJ='rules-of-the-road-6f312',ID='https://identitytoolkit.googleapis.com/v1/accounts:',DB=`https://firestore.googleapis.com/v1/projects/${PROJ}/databases/(default)/documents/`,ST='cad-acct',OWN='cad-owner';
 const KEYS=['xsdar-prog','xsdar-stcw','xsdar-log','xsdar-prac','gx.done','gx.best','ukc.done','ukc.best','ukc.ex','ukc.words'];
@@ -32,5 +33,5 @@ const api={user,local,sync,
  async remove(password){const u=user(),r=await post(ID+'signInWithPassword',{email:u.email,password,returnSecureToken:true});keep(r,u.email,u.name);const a={Authorization:'Bearer '+r.idToken};for(const c of['records/','users/'])await call(DB+c+r.localId,{method:'DELETE',headers:a});await post(ID+'delete',{idToken:r.idToken});KEYS.forEach(k=>put(k,null));put(ST,null);put(OWN,null);put('cad-synced',null)}};
 // ---- on every page: the links know who is signed in, and new work is saved quietly
 const paint=()=>{const u=user();document.querySelectorAll('[data-acct]').forEach(a=>{a.textContent=u?'Your record':'Sign in'});document.querySelectorAll('[data-guest]').forEach(a=>{a.hidden=!!u})};paint();
-if(user()&&!document.body.hasAttribute('data-account')){const go=()=>{if(user()&&get('cad-synced')?.s!==JSON.stringify(local()))sync().catch(()=>{})};if(Date.now()-(get('cad-synced')?.at||0)>6e4)sync().catch(()=>{});setInterval(go,45000);document.addEventListener('visibilitychange',()=>{if(document.hidden)go()})}
+if(user()&&!document.body.hasAttribute('data-account')){const go=()=>{if(user()&&get('cad-synced')?.s!==JSON.stringify(local()))sync().catch(()=>{})};if(Date.now()-(get('cad-synced')?.at||0)>6e5)sync().catch(()=>{});setInterval(go,3e5);document.addEventListener('visibilitychange',()=>{if(document.hidden)go()})}
 return api})();
