@@ -339,7 +339,7 @@ flashHint(sel) { const e = $$(sel).find((x) => x.closest('#scr')) || $(sel); if 
       const P = this.prog, ex = Object.entries(P.ex);
       const days = Object.keys(P.daily).sort();
       let streak = 0; { const d = new Date(); for (;;) { const k = d.toISOString().slice(0, 10); if (P.daily[k] != null) { streak++; d.setDate(d.getDate() - 1); } else break; } }
-      this.ui.modal('My progress', `<p>Saved on this device only. Radar Academy: <b>${R.LESSONS.filter((l) => P.lessons[l.id]).length} of ${R.LESSONS.length}</b> lessons · Exercises passed: <b>${ex.filter(([, v]) => v.best >= 70).length}</b> · Daily challenge streak: <b>${streak} day${streak === 1 ? '' : 's'}</b></p>
+      this.ui.modal('My progress', `<p>${localStorage.getItem('cad-acct') ? 'Saved on this device and in your Cadetship account.' : 'Saved on this device only. <a href="../account/">Sign in</a> to keep it.'} Radar Academy: <b>${R.LESSONS.filter((l) => P.lessons[l.id]).length} of ${R.LESSONS.length}</b> lessons · Exercises passed: <b>${ex.filter(([, v]) => v.best >= 70).length}</b> · Daily challenge streak: <b>${streak} day${streak === 1 ? '' : 's'}</b></p>
         <h3>Exercises</h3><table><tr><th>Exercise</th><th>Best</th><th>Last</th><th>Tries</th><th>Date</th></tr>${ex.map(([k, v]) => `<tr><td>${R.esc(v.title || k)}</td><td>${v.best}</td><td>${v.last}</td><td>${v.tries}</td><td>${v.date}</td></tr>`).join('') || '<tr><td colspan=5>None yet</td></tr>'}</table>
         <h3>Daily challenges</h3><p>${days.slice(-14).map((d) => `<span class="tag ${P.daily[d] >= 70 ? 'ok' : ''}">${d.slice(5)}: ${P.daily[d]}</span>`).join(' ') || 'None yet'}</p>
         <p><button data-a="academy">Radar Academy</button> <button data-a="progReset">Clear progress</button></p>`, true);
